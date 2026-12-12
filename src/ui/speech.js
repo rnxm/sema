@@ -7,6 +7,7 @@ import { lex } from '../core/index.js';
 import { digitsToSpoken } from '../data/digits.js';
 
 const synth = globalThis.speechSynthesis;
+/** The browser's own Web Speech API. */
 export const ttsSupported = Boolean(synth && globalThis.SpeechSynthesisUtterance);
 
 const norm = (l) => (l ?? '').toLowerCase().replace('_', '-');
@@ -52,36 +53,78 @@ export function respell(words, lang) {
   });
 }
 
-let current = null;
-/**
- * Speak text. lang: 'en' | 'hu' | 'sema'. Returns the voice name used ('' for the default), or null if
- * speech is unavailable. Must be called from a user gesture (iOS).
- */
-export function speak(text, lang, { onend } = {}) {
-  if (!ttsSupported || !text.trim()) return null;
-  synth.cancel();
+// Inside a Claude artifact the page may get a platform voice (`claude.use("tts")`), which works where the
+// sandboxed frame hides the browser's own speech (e.g. the Claude apps). Elsewhere `claude` is undefined.
+let platform = null;
+globalThis.claude?.use?.('tts').then((t) => { platform = t; }).catch(() => {});
+let platformLangs = null;
+
+/** True when some voice may be available; buttons are shown either way and explain a failure. */
+export function canSpeak() {
+  return Boolean(platform) || ttsSupported;
+}
+
+async function speakPlatform(text, lang) {
+  platformLangs ??= (await platform.languages?.().catch(() => undefined)) ?? [];
   let say = text;
-  let voice;
-  let rate = 1;
+  let language = lang === 'sema' ? undefined : lang;
   if (lang === 'sema') {
     let words;
     try { words = semaWords(text); } catch { words = text; }
-    voice = pickVoice(['hu', 'es', 'it']);
-    say = respell(words, voice ? norm(voice.lang).slice(0, 2) : '');
-    rate = 0.85; // SEMA is new to every listener: a little slower
-  } else {
-    voice = pickVoice(lang === 'en' ? ['en-us', 'en-gb', 'en'] : [lang]);
+    const voiceLang = ['hu', 'es', 'it'].find((l) => platformLangs.includes(l));
+    say = respell(words, voiceLang ?? '');
+    language = voiceLang;
   }
-  const u = new SpeechSynthesisUtterance(say);
-  if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = lang === 'en' ? 'en-US' : lang === 'hu' ? 'hu-HU' : 'hu-HU';
-  u.rate = rate;
-  u.onend = u.onerror = () => { if (current === u) current = null; onend?.(); };
-  current = u;
-  synth.speak(u);
-  return voice?.name ?? '';
+  await platform.speak(say, { language, rate: lang === 'sema' ? 0.85 : 1 });
+}
+
+let current = null;
+function speakBrowser(text, lang) {
+  return new Promise((resolve, reject) => {
+    synth.cancel();
+    let say = text;
+    let voice;
+    let rate = 1;
+    if (lang === 'sema') {
+      let words;
+      try { words = semaWords(text); } catch { words = text; }
+      voice = pickVoice(['hu', 'es', 'it']);
+      say = respell(words, voice ? norm(voice.lang).slice(0, 2) : '');
+      rate = 0.85; // SEMA is new to every listener: a little slower
+    } else {
+      voice = pickVoice(lang === 'en' ? ['en-us', 'en-gb', 'en'] : [lang]);
+    }
+    const u = new SpeechSynthesisUtterance(say);
+    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = lang === 'en' ? 'en-US' : 'hu-HU';
+    u.rate = rate;
+    u.onend = () => { if (current === u) current = null; resolve(); };
+    u.onerror = (e) => { if (current === u) current = null; reject({ code: e.error ?? 'error' }); };
+    current = u;
+    synth.speak(u);
+  });
+}
+
+/**
+ * Speak text. lang: 'en' | 'hu' | 'sema'. Must be called from a user gesture.
+ * Resolves when done; rejects with { code } ('unsupported' when no voice exists in this view).
+ */
+export async function speak(text, lang) {
+  if (!text.trim()) return;
+  if (platform) return speakPlatform(text, lang);
+  if (ttsSupported) return speakBrowser(text, lang);
+  throw { code: 'unsupported' };
 }
 
 export function stopSpeaking() {
+  platform?.stop().catch(() => {});
   if (ttsSupported) synth.cancel();
   current = null;
+}
+
+/** A short sentence for the viewer when speaking failed. */
+export function speechError(e) {
+  if (e?.code === 'not_granted') return 'Reading aloud is turned off for this page (see its Permissions menu).';
+  if (e?.code === 'stopped' || e?.code === 'interrupted' || e?.code === 'canceled') return '';
+  if (e?.code === 'rate_limited') return 'Too much speech just now; try again in a moment.';
+  return 'This view has no voice for reading aloud. Try the page in Chrome, Edge or Safari on a computer, or in Chrome on Android.';
 }

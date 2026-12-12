@@ -8,7 +8,7 @@ import { translateAst } from '../translate/fromSema.js';
 import { CASES, DETERMINERS, QUANTITIES, CLASSIFIERS } from '../data/modifiers.js';
 import { LEXICON } from '../data/lexicon.js';
 import { tokenKind } from './pills.js';
-import { speak, ttsSupported } from './speech.js';
+import { speakButton } from './speakButton.js';
 import { h, clear } from './dom.js';
 
 // ── block composer data ──────────────────────────────────────────────────────
@@ -338,7 +338,7 @@ function renderStrip(box) {
     sel !== null && toks?.[sel] ? h('button.ghost', { type: 'button', onclick: () => removeAt(sel) }, `Remove “${toks[sel].raw}”`) : null,
     h('button.ghost', { type: 'button', disabled: !st.history.length || null, onclick: () => { const prev = st.history.pop(); st.selected = null; st.cursor = null; api.setText(prev ?? ''); } }, 'Undo'),
     h('button.ghost', { type: 'button', disabled: !text.trim() || null, onclick: () => { st.selected = null; commit([], null); } }, 'Clear'),
-    ttsSupported ? h('button.primary', { type: 'button', disabled: !text.trim() || null, onclick: () => speak(text, 'sema') }, 'Speak') : null,
+    text.trim() ? speakButton(text, 'sema', 'SEMA', { text: 'Speak' }) : null,
     h('span.b-trash', {}, 'Drag a tile out of the sentence to remove it'));
   box.append(strip, livePreview(text), tools);
 }

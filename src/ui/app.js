@@ -11,7 +11,7 @@ import { runConformance } from '../conformance.js';
 import { renderPills, stressGuide } from './pills.js';
 import { renderAstSvg } from './astTree.js';
 import { h, clear } from './dom.js';
-import { speak, ttsSupported } from './speech.js';
+import { speakButton } from './speakButton.js';
 import { mountBuilder, render as renderBuilder } from './builder.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,15 +35,6 @@ function showError(err, text) {
     const snippet = text.slice(err.start, Math.max(err.end, err.start + 1));
     if (snippet.trim()) box.append(' ', h('code', {}, snippet));
   }
-}
-
-const SPEAKER = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
-/** A "listen" button, or nothing where the browser has no speech synthesis. */
-function speakButton(text, lang, label) {
-  if (!ttsSupported) return null;
-  const b = h('button.speak', { type: 'button', 'aria-label': `Listen: ${label}`, title: `Listen (${label})`, onclick: () => speak(text, lang) });
-  b.innerHTML = SPEAKER;
-  return b;
 }
 
 function renderTranslation(ast, semaText) {
