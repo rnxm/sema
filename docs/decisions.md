@@ -57,3 +57,15 @@ a falling pitch line, and a final rise for `ku` questions. `synth.js` renders th
 cascade of three resonators plus a noise resonator, and the UI plays it with Web Audio. Result: every SEMA
 sentence sounds the same in every browser, including views with no system voices, and it is robotic.
 English and Hungarian still use real voices (the Claude artifact voice where offered, else Web Speech).
+
+## Modifiers inside a block can come in any order (2026-12-12)
+
+Dominik asked for this. The spec (§10.2) fixes the order of modifiers inside a block, e.g.
+case → det → qty → classifier, so `tedasa` was valid and `tesada` was not. The playground now accepts
+them in any order: `tesada` = `tedasa`, `devaparu` = `rupadeva`. This stays unambiguous in writing because
+within one block kind no syllable belongs to two slots. The kind comes from the anchor: `va` → predicate,
+`la` → property, a case marker → nominal. Each slot may still be filled only once, and a block may not mix
+kinds (`suva` is an error). Output (serialize, translation, the builder) always writes the canonical order,
+so typed blocks come back normalized. Trade-off: in fixed order the block's last syllable (`va`, `la` or
+the classifier) marks where a block ends when spoken. With free order a listener relies on the pause
+between words, which the spec already requires (§ orthography: one space between tokens).
