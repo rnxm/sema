@@ -30,3 +30,10 @@ by updating the code **and** this file.
 - **Imperatives**: an English clause that starts with a verb and has no subject becomes `de` (spec examples 7–17
   end in "." yet are commands). In Hungarian, imperative verb forms or a final "!" do the same.
 - **Subjects**: "I" without `de` and "you" with `de` are dropped, because SEMA's implicit-subject rule restores them.
+
+## Extended lexicon
+
+The spec lists 60 concept roots but allows 60 to 300. `src/data/lexicon.js` adds 54 more (114 in all) for everyday smart-home and
+device commands (doors, windows, sensors, update, wait, call, night, week, true/false, empty/full and so on).
+They are not part of spec v1.5. Each one follows the C…C rule and stays at least 2 letters away from every other root
+and digit root; `tests/lexicon.test.js` checks both.
