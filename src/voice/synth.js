@@ -29,11 +29,34 @@ function noiseSource(seed = 12345) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2147483648 - 1; };
 }
 
-/** Glottal flow (Rosenberg pulse): rises over 40% of the period, falls over 16%, closed for the rest. */
+/** Glottal flow (Rosenberg pulse): rises over 45% of the period, falls over 25%, closed for the rest.
+ *  A slower closing phase gives fewer high harmonics: a softer, less buzzy voice. */
 function glottal(phase) {
-  if (phase < 0.4) return 0.5 * (1 - Math.cos((Math.PI * phase) / 0.4));
-  if (phase < 0.56) return Math.cos((Math.PI * (phase - 0.4)) / 0.32);
+  if (phase < 0.45) return 0.5 * (1 - Math.cos((Math.PI * phase) / 0.45));
+  if (phase < 0.7) return 0.5 * (1 + Math.cos((Math.PI * (phase - 0.45)) / 0.25));
   return 0;
+}
+
+/** Even out loudness: follow the RMS envelope and pull every voiced stretch toward the same level, so
+ *  unstressed syllables, nasals and closed vowels (i, u) are not lost next to stressed open ones. */
+function levelLoudness(x, fs) {
+  const win = Math.floor(fs * 0.02);
+  const env = new Float32Array(x.length);
+  let acc = 0;
+  for (let n = 0; n < x.length; n++) {
+    acc += x[n] * x[n] - (n >= win ? x[n - win] * x[n - win] : 0);
+    env[n] = Math.sqrt(Math.max(acc, 0) / win);
+  }
+  let max = 0;
+  for (const e of env) max = Math.max(max, e);
+  const target = max * 0.7;
+  let g = 1;
+  for (let n = 0; n < x.length; n++) {
+    // Boost quiet speech, but never lift near-silence (closures, pauses) or noise floors.
+    const want = env[n] > max * 0.04 ? Math.min(3, Math.max(0.6, (target / env[n]) ** 0.7)) : 1;
+    g += (want - g) * 0.002; // ~20 ms smoothing at 22 kHz: no pumping clicks
+    x[n] *= g;
+  }
 }
 
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -69,6 +92,8 @@ export function render(segments, fs = SAMPLE_RATE) {
   let phase = 0;
   let prevFlow = 0;
   let tilt = 0; // one-pole low-pass for a softer, less buzzy source
+  let lp1 = 0;
+  let lp2 = 0;
   let i = 0;
   let segStart = 0;
   let p = segments[0];
@@ -86,15 +111,19 @@ export function render(segments, fs = SAMPLE_RATE) {
     const flow = glottal(phase);
     let src = (flow - prevFlow) * 6;
     prevFlow = flow;
-    tilt = tilt * 0.6 + src * 0.4;
+    tilt = tilt * 0.72 + src * 0.28;
     src = tilt;
     const nz = noise();
     // Aspiration is noise shaped by the vocal tract; voicing gets a little breath too.
-    const excitation = src * p.av + nz * (p.asp * 0.25 + p.av * 0.015);
+    const excitation = src * p.av + nz * (p.asp * 0.1 + p.av * 0.01);
     const voiced = r[2].run(r[1].run(r[0].run(excitation)));
     const hiss = fric.run(nz) * p.af;
-    out[n] = voiced + hiss * 0.22;
+    // Two one-pole low-passes (~4.5 kHz) take the sharp edge off voice and hiss alike.
+    lp1 += (voiced + hiss * 0.16 - lp1) * 0.72;
+    lp2 += (lp1 - lp2) * 0.72;
+    out[n] = lp2;
   }
+  levelLoudness(out, fs);
   // Normalize, then fade the edges so playback never clicks.
   let peak = 0;
   for (let n = 0; n < total; n++) peak = Math.max(peak, Math.abs(out[n]));

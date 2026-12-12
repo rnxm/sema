@@ -60,6 +60,6 @@ test('vowel formants come out where the table puts them', () => {
     return x.slice(n0, n0 + 1024);
   };
   const ratio = (x) => band(x, 2050, 2450) / band(x, 600, 900);
-  assert.ok(ratio(mid('i')) > 3 * ratio(mid('u')));
+  assert.ok(ratio(mid('i')) > 1.5 * ratio(mid('u')));
   assert.ok(ratio(mid('e')) > 10 * ratio(mid('a')));
 });

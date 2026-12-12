@@ -92,7 +92,7 @@ function context(letters, i) {
 function consonantSegments(ch, ctx) {
   const c = CONSONANTS[ch];
   switch (c.type) {
-    case 'nasal': return [seg({ dur: c.dur, f: c.f, bw: NASAL_BW, av: 0.45 })];
+    case 'nasal': return [seg({ dur: c.dur, f: c.f, bw: NASAL_BW, av: 0.6 })];
     case 'liquid':
     case 'glide': return [seg({ dur: c.dur, f: c.f, av: 0.75 })];
     case 'tap': return [
@@ -102,7 +102,7 @@ function consonantSegments(ch, ctx) {
     case 'asp': return [seg({ dur: c.dur, f: ctx, asp: 0.4 })];
     case 'stop': return [
       seg({ dur: c.voiced ? 0.05 : 0.06, f: ctx, av: c.voiced ? 0.1 : 0, sharp: true }),
-      seg({ dur: 0.012, f: ctx, af: c.voiced ? 0.35 : 0.55, fn: c.fn, fb: c.fb, av: c.voiced ? 0.2 : 0, sharp: true }),
+      seg({ dur: 0.012, f: ctx, af: c.voiced ? 0.25 : 0.4, fn: c.fn, fb: c.fb, av: c.voiced ? 0.2 : 0, sharp: true }),
       ...(c.voiced ? [] : [seg({ dur: 0.035, f: ctx, asp: 0.3 })]),
     ];
     default: return [];
@@ -132,7 +132,7 @@ export function plan(text) {
         firstVowel = false;
         let dur = stressed ? P.stressedVowel : P.vowel;
         if (lastWordOfSentence.has(wi) && i === lastVowel) dur *= P.finalStretch;
-        segments.push(seg({ dur, f: VOWELS[ch], av: stressed ? 1.15 : 0.9, stress: stressed, vowel: true }));
+        segments.push(seg({ dur, f: VOWELS[ch], av: stressed ? 1.05 : 1, stress: stressed, vowel: true }));
       } else {
         segments.push(...consonantSegments(ch, context(letters, i)));
       }
