@@ -55,9 +55,26 @@ export function respell(words, lang) {
 
 // Inside a Claude artifact the page may get a platform voice (`claude.use("tts")`), which works where the
 // sandboxed frame hides the browser's own speech (e.g. the Claude apps). Elsewhere `claude` is undefined.
+// The namespace can arrive seconds after load, and in the phone apps the platform draws its own sound button
+// that the viewer must turn on before anything is heard.
 let platform = null;
-globalThis.claude?.use?.('tts').then((t) => { platform = t; }).catch(() => {});
+const platformReady = globalThis.claude?.use
+  ? globalThis.claude.use('tts').then((t) => { platform = t; return t; }).catch(() => null)
+  : Promise.resolve(null);
 let platformLangs = null;
+let soundDrawn = false;
+let soundOn = false;
+
+/** Give the platform a slot for its sound button (phone apps, Safari, Firefox). */
+export function mountSoundButton(slot) {
+  platformReady.then(async (t) => {
+    if (!t?.soundButton) return;
+    t.onSound?.(({ drawn, on }) => { soundDrawn = drawn; soundOn = on; slot.hidden = !drawn; });
+    const drawn = await t.soundButton(slot).catch(() => false);
+    soundDrawn = drawn;
+    slot.hidden = !drawn;
+  });
+}
 
 /** True when some voice may be available; buttons are shown either way and explain a failure. */
 export function canSpeak() {
@@ -112,6 +129,9 @@ export async function speak(text, lang) {
   if (!text.trim()) return;
   if (platform) return speakPlatform(text, lang);
   if (ttsSupported) return speakBrowser(text, lang);
+  // The platform voice may still be on its way: wait a little for it.
+  const t = await Promise.race([platformReady, new Promise((r) => setTimeout(() => r(null), 4000))]);
+  if (t) return speakPlatform(text, lang);
   throw { code: 'unsupported' };
 }
 
@@ -123,6 +143,7 @@ export function stopSpeaking() {
 
 /** A short sentence for the viewer when speaking failed. */
 export function speechError(e) {
+  if (soundDrawn && !soundOn && (e?.code === 'stopped' || e?.code === 'no_gesture')) return 'Turn on sound with the speaker button at the top of the page, then tap listen again.';
   if (e?.code === 'not_granted') return 'Reading aloud is turned off for this page (see its Permissions menu).';
   if (e?.code === 'stopped' || e?.code === 'interrupted' || e?.code === 'canceled') return '';
   if (e?.code === 'rate_limited') return 'Too much speech just now; try again in a moment.';
