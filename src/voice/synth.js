@@ -85,7 +85,8 @@ function paramsAt(segs, i, tIn) {
  */
 export function render(segments, fs = SAMPLE_RATE) {
   const total = Math.ceil(segments.reduce((s, x) => s + x.dur, 0) * fs);
-  const out = new Float32Array(total);
+  const out = new Float32Array(total); // voiced path (vocal tract)
+  const hissBuf = new Float32Array(total); // frication noise, kept apart so the leveler never boosts it
   const r = [new Resonator(), new Resonator(), new Resonator()];
   const fric = new Resonator();
   const noise = noiseSource();
@@ -93,6 +94,7 @@ export function render(segments, fs = SAMPLE_RATE) {
   let prevFlow = 0;
   let tilt = 0; // one-pole low-pass for a softer, less buzzy source
   let lp1 = 0;
+  let afSmooth = 0;
   let lp2 = 0;
   let i = 0;
   let segStart = 0;
@@ -117,13 +119,24 @@ export function render(segments, fs = SAMPLE_RATE) {
     // Aspiration is noise shaped by the vocal tract; voicing gets a little breath too.
     const excitation = src * p.av + nz * (p.asp * 0.1 + p.av * 0.01);
     const voiced = r[2].run(r[1].run(r[0].run(excitation)));
-    const hiss = fric.run(nz) * p.af;
-    // Two one-pole low-passes (~4.5 kHz) take the sharp edge off voice and hiss alike.
-    lp1 += (voiced + hiss * 0.16 - lp1) * 0.72;
+    // Frication fades in and out over ~10 ms: an instant onset sounds like a spit.
+    afSmooth += (p.af - afSmooth) * 0.005;
+    hissBuf[n] = fric.run(nz) * afSmooth;
+    out[n] = voiced;
+  }
+  levelLoudness(out, fs);
+  // Mix in the hiss at a fixed level after leveling, then two one-pole low-passes (~4.5 kHz) take the sharp
+  // edge off voice and hiss alike.
+  let vmax = 0;
+  for (const v of out) vmax = Math.max(vmax, Math.abs(v));
+  let hmax = 0;
+  for (const v of hissBuf) hmax = Math.max(hmax, Math.abs(v));
+  const hissGain = hmax > 0 ? (vmax * 0.1) / hmax : 0; // loudest hiss peaks ~20 dB under the loudest vowel
+  for (let n = 0; n < total; n++) {
+    lp1 += (out[n] + hissBuf[n] * hissGain - lp1) * 0.72;
     lp2 += (lp1 - lp2) * 0.72;
     out[n] = lp2;
   }
-  levelLoudness(out, fs);
   // Normalize, then fade the edges so playback never clicks.
   let peak = 0;
   for (let n = 0; n < total; n++) peak = Math.max(peak, Math.abs(out[n]));
