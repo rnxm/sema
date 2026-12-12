@@ -28,7 +28,8 @@ Keep it that way: do not add dependencies or a build step without asking the own
 ```
 index.html, styles.css         page shell and styles
 src/data/                      PURE DATA — edit these to change the language
-  lexicon.js                     roots with EN/HU forms + COMPOUNDS + HU_PARTICLE_VERBS
+  lexicon.js                     spec roots with EN/HU forms + COMPOUNDS + HU_PARTICLE_VERBS; exports LEXICON
+  lexicon-everyday.js            everyday-speech roots (one line each, see the w() helper); merged into LEXICON
   modifiers.js                   the 33 CV modifiers and their gloss labels
   digits.js                      spoken digit roots
   examples.js                    spec §9 valid sentences (+ EN/HU text), spec §10.4 invalid sentences
@@ -46,7 +47,8 @@ src/translate/                 TRANSLATION. Depends on core + data. No DOM.
   toSema/lookup.js, shared.js    reverse lexicon index; tokenizer and clause splitting
   toSema.js                      text → { sema, unknown, notes, error }
 src/conformance.js             spec §10.4 self-test (used by UI button and tests)
-src/ui/                        DOM ONLY. app.js wires everything; astTree.js draws the SVG tree; pills.js token pills
+src/ui/                        DOM ONLY. app.js wires everything; astTree.js draws the SVG tree; pills.js token pills;
+                                 builder.js drag-and-drop sentence builder; speech.js text-to-speech
 tests/                         node:test suites
 docs/decisions.md              how we resolved gaps/contradictions in the spec
 ```
@@ -69,7 +71,9 @@ add a mode button in `index.html`/`app.js`, and add tests.
 
 ## Common tasks
 
-- **Add or change a root**: edit `src/data/lexicon.js` only. EN `syn` and HU `stems` drive reverse lookup.
+- **Add or change a root**: edit `src/data/lexicon.js` (spec roots) or `src/data/lexicon-everyday.js` (everything else).
+  EN `syn` and HU `stems` drive reverse lookup. `tests/lexicon.test.js` enforces C…C, a 2-letter distance and the 300-root cap.
+- **Builder / mobile**: design phone-first (44px targets, no hover-only actions); the input text stays the single source of truth.
 - **Fix a bad English/Hungarian gloss**: usually lexicon data; otherwise `render/en.js` or `render/hu.js`.
 - **EN/HU → SEMA picks the wrong thing**: `toSema/en.js` or `toSema/hu.js`. Add the sentence to `tests/translate.test.js` first.
 - **Change grammar**: `src/core/parser.js` (+ `serialize.js` and `frame.js` if the AST shape changes). The

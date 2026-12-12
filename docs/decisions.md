@@ -37,3 +37,19 @@ The spec lists 60 concept roots but allows 60 to 300. `src/data/lexicon.js` adds
 device commands (doors, windows, sensors, update, wait, call, night, week, true/false, empty/full and so on).
 They are not part of spec v1.5. Each one follows the C…C rule and stays at least 2 letters away from every other root
 and digit root; `tests/lexicon.test.js` checks both.
+
+## SEMA covers everyday speech, not only machine commands
+
+Dominik decided (2026-12-12) that SEMA should express everyday speech as well as device commands.
+`src/data/lexicon-everyday.js` adds 172 roots for daily actions, people and family, food, home, places,
+body and feelings, qualities, colours, time and ideas, bringing the lexicon to 286 concept roots, inside
+the spec's 60–300 range. Grammar is unchanged: everyday sentences use the same blocks as commands
+(`va liub tesa muzik .` = "I love music."). Roots borrow from Latin, Romance and Slavic words and follow
+the same C…C and 2-letter-distance rules as the spec roots.
+
+## Text-to-speech
+
+The playground reads English and Hungarian with the browser's own voices (Web Speech API, offline, no
+dependency). SEMA has no voice, so it is re-spelled for the closest available one: Hungarian first, where
+SEMA `c` (/ʃ/) is written `s` and SEMA `s` is written `sz`, then Spanish or Italian. Stress (spec §2) cannot
+be forced through the API; the stress guide stays the reference.
