@@ -276,3 +276,5 @@ button.speak.wide { width: auto; border-radius: 999px; padding: 0 16px 0 12px; g
 }
 .theme-toggle { margin-left: auto; width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
 .theme-toggle:hover { background: var(--soft); }
+
+.error .hint { margin-top: .35rem; font-weight: 500; }

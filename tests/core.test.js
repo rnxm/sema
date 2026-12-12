@@ -36,8 +36,19 @@ test('lexer reports positions for forbidden letters', () => {
 test('block classifier slots', () => {
   assert.deepEqual(classifyBlock('rupajadeva'), { kind: 'pred', raw: 'rupajadeva', neg: true, tense: 'pa', aspect: 'ja', mood: 'de' });
   assert.deepEqual(classifyBlock('tedamoka'), { kind: 'nom', raw: 'tedamoka', case: 'te', det: 'da', qty: 'mo', cls: 'ka' });
-  assert.throws(() => classifyBlock('dapava'), /found "da"/);
+  assert.throws(() => classifyBlock('dapava'), /cannot contain "da"/);
+  assert.throws(() => classifyBlock('papava'), /two tense markers/);
+  assert.throws(() => classifyBlock('suva'), /cannot contain "su"/);
   assert.throws(() => classifyBlock('teda'), /missing its classifier/);
+});
+
+test('modifiers inside a block may come in any order', () => {
+  assert.deepEqual(classifyBlock('tesada'), classifyBlock('tedasa'));
+  assert.deepEqual(classifyBlock('devaparu'), classifyBlock('rupadeva'));
+  assert.deepEqual(classifyBlock('kamoteda'), classifyBlock('tedamoka'));
+  const ast = parse('deva start tedaka serv ce deva test tesada konekt .');
+  assert.equal(serialize(ast), 'deva start tedaka serv ce deva test tedasa konekt .');
+  assert.deepEqual(ast, parse(serialize(ast)));
 });
 
 test('JSON frame matches spec §5 example 1 exactly', () => {
@@ -70,4 +81,11 @@ test('repeated case phrases become arrays', () => {
 test('serialize keeps spoken digits spoken', () => {
   const text = 'deva fiks tesa varm gasa dus prim dec pent nilo kamer tris .';
   assert.equal(serialize(parse(text)), text);
+});
+
+test('bare-root errors carry a suggested fix', () => {
+  const hintOf = (s) => { try { parse(s); } catch (e) { return e.hint; } return null; };
+  assert.match(hintOf('min dipe ruva koncept .'), /dipe min suka makin/);
+  assert.match(hintOf('min va zen .'), /supe min/);
+  assert.match(hintOf('supe min va zen'), /" \."/);
 });
