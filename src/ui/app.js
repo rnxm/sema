@@ -37,6 +37,7 @@ function showError(err, text) {
     const snippet = text.slice(err.start, Math.max(err.end, err.start + 1));
     if (snippet.trim()) box.append(' ', h('code', {}, snippet));
   }
+  if (err.hint) box.append(h('div', { class: 'hint' }, 'Try: ', err.hint));
 }
 
 function renderTranslation(ast, semaText) {

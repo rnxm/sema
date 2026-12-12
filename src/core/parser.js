@@ -24,7 +24,9 @@
 import { SemaError } from './errors.js';
 import { lex } from './lexer.js';
 import { classifyBlock } from './blocks.js';
-import { DEICTICS } from '../data/lexicon.js';
+import { DEICTICS, LEXICON } from '../data/lexicon.js';
+
+const CLS_OF = new Map(LEXICON.map((e) => [e.root, e.cls]));
 
 const VALUE_TYPES = new Set(['ROOT', 'NUM', 'LIT']);
 
@@ -38,9 +40,25 @@ class Parser {
   peek(n = 0) { return this.tokens[this.i + n] ?? null; }
   isStruct(word, n = 0) { const t = this.peek(n); return !!t && t.type === 'STRUCT' && t.value === word; }
 
-  fail(message, tok = this.peek()) {
+  fail(message, tok = this.peek(), hint = null) {
     const at = tok ? { start: tok.start, end: tok.end } : { start: this.text.length, end: this.text.length };
-    throw new SemaError(message, { ...at, stage: 'parse' });
+    throw new SemaError(message, { ...at, stage: 'parse', hint });
+  }
+
+  /** A root with no block in front: name the block it most likely needs. */
+  bareRoot(tok) {
+    const r = tok.value;
+    const next = this.peek(1);
+    const cls = CLS_OF.get(r) ?? 'ka';
+    let hint;
+    if (next && next.type === 'BLK' && next.value.startsWith('di')) {
+      hint = `The block comes first: "${next.value} ${r}", then the thing it owns, e.g. "${next.value} ${r} suka makin" ("my machine").`;
+    } else if (DEICTICS.has(r)) {
+      hint = `Write "su${cls} ${r}" for the subject or "te${cls} ${r}" for the object.`;
+    } else {
+      hint = `Write "su${cls} ${r}" (subject), "te${cls} ${r}" (object) or "va ${r}" (verb).`;
+    }
+    this.fail(`Bare root ${this.describe(tok)}: every phrase must start with a block`, tok, hint);
   }
 
   describe(tok) {
@@ -69,8 +87,8 @@ class Parser {
     const end = this.peek();
     if (!end || end.type !== 'DOT') {
       if (end && end.type === 'BLK') this.fail(`Unexpected block ${this.describe(end)}`, end);
-      if (end && end.type === 'ROOT') this.fail(`Bare root ${this.describe(end)}: every phrase must start with a block`, end);
-      this.fail(`Expected sentence terminator ".", found ${this.describe(end)}`, end);
+      if (end && end.type === 'ROOT') this.bareRoot(end);
+      this.fail(`Expected sentence terminator ".", found ${this.describe(end)}`, end, end ? null : 'End every sentence with " ." (a space, then a dot).');
     }
     this.i++;
     const sentence = { type: 'Sentence', question, body };
@@ -108,7 +126,7 @@ class Parser {
     }
     const t = this.peek();
     if (!t || t.type !== 'BLK') {
-      if (t && t.type === 'ROOT') this.fail(`Bare root ${this.describe(t)}: every phrase must start with a block`, t);
+      if (t && t.type === 'ROOT') this.bareRoot(t);
       this.fail(`Expected a clause (starting with a block), found ${this.describe(t)}`, t);
     }
     return this.parseClause();

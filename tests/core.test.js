@@ -71,3 +71,10 @@ test('serialize keeps spoken digits spoken', () => {
   const text = 'deva fiks tesa varm gasa dus prim dec pent nilo kamer tris .';
   assert.equal(serialize(parse(text)), text);
 });
+
+test('bare-root errors carry a suggested fix', () => {
+  const hintOf = (s) => { try { parse(s); } catch (e) { return e.hint; } return null; };
+  assert.match(hintOf('min dipe ruva koncept .'), /dipe min suka makin/);
+  assert.match(hintOf('min va zen .'), /supe min/);
+  assert.match(hintOf('supe min va zen'), /" \."/);
+});
