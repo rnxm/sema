@@ -13,6 +13,7 @@ test('SEMA is read with numbers as digit roots and literals as written', () => {
 
 test('SEMA is re-spelled letter by letter for the voice language', () => {
   assert.equal(respell('cerk send', 'hu'), 'serk szend'); // c = /ʃ/, s = /s/
+  assert.equal(respell('deva start tedaka makin vidape mater', 'hu'), 'devá sztárt tedáká mákin vidápe máter'); // one sound for a
   assert.equal(respell('ja jo', 'es'), 'ya yo');
   assert.equal(respell('cerk', 'xx'), 'cerk');
 });

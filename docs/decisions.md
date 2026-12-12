@@ -51,5 +51,5 @@ the same C…C and 2-letter-distance rules as the spec roots.
 
 The playground reads English and Hungarian with the browser's own voices (Web Speech API, offline, no
 dependency). SEMA has no voice, so it is re-spelled for the closest available one: Hungarian first, where
-SEMA `c` (/ʃ/) is written `s` and SEMA `s` is written `sz`, then Spanish or Italian. Stress (spec §2) cannot
+SEMA `a` is written `á` (Hungarian `a` is /ɒ/), `c` (/ʃ/) is written `s` and `s` is written `sz`, then Spanish or Italian. Stress (spec §2) cannot
 be forced through the API; the stress guide stays the reference.

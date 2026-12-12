@@ -2,7 +2,7 @@
 //
 // English and Hungarian are read by a voice of that language. SEMA has no voice of its own, so it is
 // re-spelled for a voice whose spelling is close to SEMA's one-letter-one-sound alphabet (spec §2):
-// Hungarian first (c = /ʃ/ is Hungarian "s", s is "sz"), then Spanish, Italian, and finally any voice.
+// Hungarian first (a is written á, c = /ʃ/ is Hungarian "s", s is "sz"), then Spanish, Italian, and finally any voice.
 import { lex } from '../core/index.js';
 import { digitsToSpoken } from '../data/digits.js';
 
@@ -39,7 +39,8 @@ export function semaWords(text) {
 
 // Re-spellings per voice language. Applied letter by letter, so no rule feeds another.
 const RESPELL = {
-  hu: { c: 's', s: 'sz', w: 'v' },
+  // SEMA a is /a/ (spec §2). Hungarian a is /ɒ/, so write á, which a Hungarian voice reads as /aː/ every time.
+  hu: { a: 'á', c: 's', s: 'sz', w: 'v' },
   es: { c: 'ch', j: 'y', h: 'j', z: 's', w: 'gu', v: 'b' },
   it: { c: 'sc', j: 'i', k: 'c', w: 'v', h: '' },
 };
