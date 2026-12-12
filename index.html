@@ -3,15 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
   <title>SEMA Playground</title>
   <link rel="stylesheet" href="styles.css">
+  <script>
+    // Apply a saved theme before first paint (no flash). "auto" leaves the system / viewer setting alone.
+    try { const t = localStorage.getItem('sema-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+  </script>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="logo">SEMA</span>
-      <span class="tagline">Playground · spec v1.5</span>
+      <span id="sound-slot" class="sound-slot" hidden></span>
+      <span class="tagline">Playground · spec v1.5 + everyday words</span>
     </div>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Theme: automatic" title="Theme: automatic"></button>
     <nav class="modes" role="tablist" aria-label="Translation direction">
       <button role="tab" data-mode="sema" aria-selected="true">SEMA → English / Magyar</button>
       <button role="tab" data-mode="en">English → SEMA</button>
@@ -23,10 +30,15 @@
     <section class="workspace">
       <div class="card input-card">
         <label for="input" id="input-label">SEMA text</label>
-        <textarea id="input" rows="3" spellcheck="false" autocomplete="off"></textarea>
+        <textarea id="input" rows="2" spellcheck="false" autocomplete="off"></textarea>
         <div id="pills"></div>
         <div id="error" class="error" hidden></div>
       </div>
+
+      <section class="card builder-card" aria-labelledby="builder-title">
+        <h2 id="builder-title">Build a sentence</h2>
+        <div id="builder" class="builder"></div>
+      </section>
 
       <div id="generated" class="card generated" hidden></div>
 

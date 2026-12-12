@@ -82,3 +82,15 @@ test('unknown words are reported, not silently dropped', () => {
   const r = toSema('Start the flux capacitor!', 'en');
   assert.ok(r.unknown.includes('flux'));
 });
+
+// ── Everyday speech (lexicon-everyday.js) ──────────────────────────────────
+const EVERYDAY = [
+  ['en', 'The machine works.', 'sudaka makin va funk .'],
+  ['en', 'The dog sleeps in the garden.', 'sudaka psik va spat nidalo jardin .'],
+  ['en', 'I love music.', 'va liub tesa muzik .'],
+  ['hu', 'A kutya a kertben alszik.', 'sudaka psik va spat nidalo jardin .'],
+  ['hu', 'Kérek egy kávét.', 'va volun tenuka kafen .'],
+];
+for (const [lang, text, sema] of EVERYDAY) {
+  test(`everyday ${lang}: ${text}`, () => assert.equal(toSema(text, lang).sema, sema));
+}

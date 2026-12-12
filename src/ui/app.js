@@ -11,6 +11,10 @@ import { runConformance } from '../conformance.js';
 import { renderPills, stressGuide } from './pills.js';
 import { renderAstSvg } from './astTree.js';
 import { h, clear } from './dom.js';
+import { speakButton } from './speakButton.js';
+import { mountSoundButton } from './speech.js';
+import { mountThemeToggle } from './theme.js';
+import { mountBuilder, render as renderBuilder } from './builder.js';
 
 const $ = (id) => document.getElementById(id);
 const state = { mode: 'sema', view: 'translation', treeLang: 'en', text: { sema: '', en: '', hu: '' } };
@@ -38,10 +42,12 @@ function showError(err, text) {
 function renderTranslation(ast, semaText) {
   const view = clear($('view-translation'));
   view.classList.add('translation');
+  const en = translateAst(ast, 'en');
+  const hu = translateAst(ast, 'hu');
   view.append(
-    h('div.lang', {}, h('h3', {}, 'English (literal)'), h('div.sentence', {}, translateAst(ast, 'en'))),
-    h('div.lang', {}, h('h3', {}, 'Magyar (szó szerinti)'), h('div.sentence', {}, translateAst(ast, 'hu'))),
-    h('div.lang', {}, h('h3', {}, 'Spoken stress'), h('div.stress', {}, stressGuide(semaText))),
+    h('div.lang', {}, h('h3', {}, 'English (literal)'), h('div.say', {}, h('div.sentence', {}, en), speakButton(en, 'en', 'English'))),
+    h('div.lang', {}, h('h3', {}, 'Magyar (szó szerinti)'), h('div.say', {}, h('div.sentence', {}, hu), speakButton(hu, 'hu', 'Magyar'))),
+    h('div.lang', {}, h('h3', {}, 'Spoken stress'), h('div.say', {}, h('div.stress', {}, stressGuide(semaText)), speakButton(semaText, 'sema', 'SEMA'))),
     h('div.lang', {}, h('h3', {}, 'Word by word'),
       h('div.gloss', {}, interlinear(ast).filter((i) => i.kind !== 'dot').map((i) =>
         h(`div.item.${i.kind}`, {}, h('div.s', {}, i.sema), h('div.e', {}, i.en), h('div.h', {}, i.hu))))),
@@ -91,13 +97,15 @@ function analyzeSema(semaText) {
 function renderGenerated(res) {
   const box = clear($('generated'));
   box.hidden = !res.sema;
+  state.generated = res.sema || null;
   if (!res.sema) return;
   box.append(...[
     h('label', {}, 'SEMA (machine translation, best effort)'),
     h('div.sema-out', {}, res.sema),
     h('div.row', {},
       h('button.ghost', { onclick: () => switchMode('sema', res.sema) }, 'Edit in SEMA mode'),
-      h('button.ghost', { onclick: () => navigator.clipboard?.writeText(res.sema) }, 'Copy')),
+      h('button.ghost', { onclick: () => navigator.clipboard?.writeText(res.sema).catch(() => {}) }, 'Copy'),
+      speakButton(res.sema, 'sema', 'SEMA')),
     res.unknown.length ? h('p.note.warn', {}, `Not in the lexicon (skipped): ${res.unknown.join(', ')}`) : null,
     ...res.notes.map((n) => h('p.note', {}, n)),
     res.error ? h('p.note.warn', {}, `The generated SEMA does not parse: ${res.error}`) : null,
@@ -106,9 +114,11 @@ function renderGenerated(res) {
 
 function update() {
   const text = $('input').value;
+  state.generated = null;
   state.text[state.mode] = text;
   saveHash();
   const pills = clear($('pills'));
+  queueMicrotask(renderBuilder);
   if (state.mode === 'sema') {
     $('generated').hidden = true;
     let errRange = null;
@@ -215,5 +225,14 @@ $('input').addEventListener('input', update);
 $('dict-search').addEventListener('input', renderDictionary);
 $('run-conformance').addEventListener('click', renderConformance);
 loadHash();
+mountThemeToggle($('theme-toggle'));
+mountSoundButton($('sound-slot'));
+mountBuilder($('builder'), {
+  getText: () => (state.mode === 'sema' ? $('input').value : state.generated ?? state.text.sema),
+  setText: (t) => {
+    if (state.mode !== 'sema') switchMode('sema', t);
+    else { $('input').value = t; update(); }
+  },
+});
 renderDictionary();
 switchMode(state.mode);

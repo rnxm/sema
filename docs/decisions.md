@@ -37,3 +37,23 @@ The spec lists 60 concept roots but allows 60 to 300. `src/data/lexicon.js` adds
 device commands (doors, windows, sensors, update, wait, call, night, week, true/false, empty/full and so on).
 They are not part of spec v1.5. Each one follows the C…C rule and stays at least 2 letters away from every other root
 and digit root; `tests/lexicon.test.js` checks both.
+
+## SEMA covers everyday speech, not only machine commands
+
+Dominik decided (2026-12-12) that SEMA should express everyday speech as well as device commands.
+`src/data/lexicon-everyday.js` adds 172 roots for daily actions, people and family, food, home, places,
+body and feelings, qualities, colours, time and ideas, bringing the lexicon to 286 concept roots, inside
+the spec's 60–300 range. Grammar is unchanged: everyday sentences use the same blocks as commands
+(`va liub tesa muzik .` = "I love music."). Roots borrow from Latin, Romance and Slavic words and follow
+the same C…C and 2-letter-distance rules as the spec roots.
+
+## Text-to-speech: SEMA has its own voice
+
+SEMA is spoken by its own formant synthesizer (`src/voice/`), not by a borrowed language's voice. Because
+every letter has one sound (spec §2), speech needs no dictionary: `phonemes.js` maps each letter to an
+acoustic target (vowel formants for /a e i o u/, noise bands for /s ʃ f/, closure-burst-aspiration for
+stops, a tap for /r/), adds spec stress (first syllable of each root and digit root: longer, higher),
+a falling pitch line, and a final rise for `ku` questions. `synth.js` renders that with a Klatt-style
+cascade of three resonators plus a noise resonator, and the UI plays it with Web Audio. Result: every SEMA
+sentence sounds the same in every browser, including views with no system voices, and it is robotic.
+English and Hungarian still use real voices (the Claude artifact voice where offered, else Web Speech).
