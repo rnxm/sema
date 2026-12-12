@@ -47,9 +47,13 @@ the spec's 60–300 range. Grammar is unchanged: everyday sentences use the same
 (`va liub tesa muzik .` = "I love music."). Roots borrow from Latin, Romance and Slavic words and follow
 the same C…C and 2-letter-distance rules as the spec roots.
 
-## Text-to-speech
+## Text-to-speech: SEMA has its own voice
 
-The playground reads English and Hungarian with the browser's own voices (Web Speech API, offline, no
-dependency). SEMA has no voice, so it is re-spelled for the closest available one: Hungarian first, where
-SEMA `a` is written `á` (Hungarian `a` is /ɒ/), `c` (/ʃ/) is written `s` and `s` is written `sz`, then Spanish or Italian. Stress (spec §2) cannot
-be forced through the API; the stress guide stays the reference.
+SEMA is spoken by its own formant synthesizer (`src/voice/`), not by a borrowed language's voice. Because
+every letter has one sound (spec §2), speech needs no dictionary: `phonemes.js` maps each letter to an
+acoustic target (vowel formants for /a e i o u/, noise bands for /s ʃ f/, closure-burst-aspiration for
+stops, a tap for /r/), adds spec stress (first syllable of each root and digit root: longer, higher),
+a falling pitch line, and a final rise for `ku` questions. `synth.js` renders that with a Klatt-style
+cascade of three resonators plus a noise resonator, and the UI plays it with Web Audio. Result: every SEMA
+sentence sounds the same in every browser, including views with no system voices, and it is robotic.
+English and Hungarian still use real voices (the Claude artifact voice where offered, else Web Speech).

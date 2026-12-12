@@ -46,6 +46,8 @@ src/translate/                 TRANSLATION. Depends on core + data. No DOM.
   toSema/emit.js                 meaning tree → SEMA text
   toSema/lookup.js, shared.js    reverse lexicon index; tokenizer and clause splitting
   toSema.js                      text → { sema, unknown, notes, error }
+src/voice/                     SEMA'S OWN VOICE. phonemes.js: text → timed segments (letters, stress, pitch);
+                                 synth.js: segments → samples (formant synthesizer). Pure, no DOM; ui/speech.js plays it.
 src/conformance.js             spec §10.4 self-test (used by UI button and tests)
 src/ui/                        DOM ONLY. app.js wires everything; astTree.js draws the SVG tree; pills.js token pills;
                                  builder.js drag-and-drop sentence builder; speech.js text-to-speech
@@ -53,7 +55,7 @@ tests/                         node:test suites
 docs/decisions.md              how we resolved gaps/contradictions in the spec
 ```
 
-Dependency direction is strictly `data ← core ← translate ← ui`. Never import `ui` from `core`/`translate`,
+Dependency direction is strictly `data ← core ← translate ← ui` (and `core ← voice ← ui`). Never import `ui` from `core`/`translate`,
 and never touch the DOM outside `src/ui/`.
 
 ## The meaning tree is the hub
@@ -78,6 +80,7 @@ add a mode button in `index.html`/`app.js`, and add tests.
 - **EN/HU → SEMA picks the wrong thing**: `toSema/en.js` or `toSema/hu.js`. Add the sentence to `tests/translate.test.js` first.
 - **Change grammar**: `src/core/parser.js` (+ `serialize.js` and `frame.js` if the AST shape changes). The
   §10.4 conformance test must keep passing, and `parse(serialize(ast))` must deep-equal `ast`.
+- **SEMA sounds wrong**: tune the tables in `src/voice/phonemes.js` (formants, durations, pitch); `tests/speech.test.js` guards them.
 - **UI**: `src/ui/*`, `index.html`, `styles.css`. Pill colors are fixed by spec §10.3 (CSS variables).
 
 ## Rules
