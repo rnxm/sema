@@ -13,6 +13,7 @@ import { renderAstSvg } from './astTree.js';
 import { h, clear } from './dom.js';
 import { speakButton } from './speakButton.js';
 import { mountSoundButton } from './speech.js';
+import { mountThemeToggle } from './theme.js';
 import { mountBuilder, render as renderBuilder } from './builder.js';
 
 const $ = (id) => document.getElementById(id);
@@ -224,6 +225,7 @@ $('input').addEventListener('input', update);
 $('dict-search').addEventListener('input', renderDictionary);
 $('run-conformance').addEventListener('click', renderConformance);
 loadHash();
+mountThemeToggle($('theme-toggle'));
 mountSoundButton($('sound-slot'));
 mountBuilder($('builder'), {
   getText: () => (state.mode === 'sema' ? $('input').value : state.generated ?? state.text.sema),
