@@ -152,7 +152,7 @@ class ClauseAnalyzer {
       if (info?.root) {
         if (parts.length && info.ly) break; // adverb after the noun
         if (parts.length && ADVERB_ONLY.has(t.v)) break;
-        if (info.pos === 'v' && parts.length && !info.plural && isVerbish(info.root)) break; // next verb
+        if (info.pos === 'v' && parts.length && isVerbish(info.root)) break; // next verb ("the dog sleeps": 3sg -s, not a plural noun)
         parts.push({ kind: 'root', value: info.root });
         if (info.plural) pluralHint = true;
         j++;

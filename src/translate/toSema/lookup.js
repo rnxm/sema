@@ -4,7 +4,7 @@
 import { LEXICON, COMPOUNDS } from '../../data/lexicon.js';
 
 /** Roots that commonly act as verbs even though they are not in the "actions" group. */
-export const VERBISH = new Set(['zen', 'lern', 'skrib', 'leg', 'sav', 'vid', 'pren', 'kalkul', 'parl', 'funk']);
+export const VERBISH = new Set(['volun', 'zen', 'lern', 'skrib', 'leg', 'sav', 'vid', 'pren', 'kalkul', 'parl', 'funk']);
 export const isVerbish = (root) => VERBISH.has(root) || LEXICON.find((e) => e.root === root)?.group === 'actions';
 
 // ── English ──────────────────────────────────────────────────────────────────
@@ -89,7 +89,9 @@ for (const e of LEXICON) {
   addHu(h.adv, e.root, 'adj');
   if (isVerbish(e.root)) {
     addHu(h.v, e.root, 'v');
-    addHu(h.inf?.replace(/a?ni$|e?ni$/, ''), e.root, 'v');
+    // Infinitive minus -ni; skip 1–2 letter leftovers ("enni" -> "en") that would match too much.
+    const infStem = h.inf?.replace(/a?ni$|e?ni$/, '');
+    if (infStem && infStem.length >= 3) addHu(infStem, e.root, 'v');
   }
 }
 for (const c of COMPOUNDS) huStems.push({ stem: c.hu, compound: c.roots, pos: 'n' });

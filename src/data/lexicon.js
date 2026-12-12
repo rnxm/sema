@@ -22,7 +22,9 @@
 // Glosses are deliberately literal. They tell the user what something could mean,
 // not how a native speaker would say it.
 
-export const LEXICON = [
+import { EVERYDAY_LEXICON } from './lexicon-everyday.js';
+
+const BASE_LEXICON = [
   // ── System & Command Actions (18) ──────────────────────────────────────────
   { root: 'start', group: 'actions', cls: 'sa', concept: 'Activation / Start',
     en: { v: 'start', past: 'started', n: 'start', syn: ['begin', 'activate', 'initiate', 'launch', 'boot'] },
@@ -34,8 +36,8 @@ export const LEXICON = [
     en: { v: 'pause', past: 'paused', n: 'pause', syn: ['suspend', 'hold'] },
     hu: { inf: 'szüneteltetni', v: 'szüneteltet', past: 'szüneteltetett', n: 'szünet', stems: ['szüneteltet', 'szünetelte', 'felfüggeszt', 'szünet'] } },
   { root: 'funk', group: 'actions', cls: 'sa', concept: 'Operation',
-    en: { v: 'work', past: 'worked', n: 'operation', syn: ['function', 'operate', 'run', 'running'] },
-    hu: { inf: 'működni', v: 'működik', past: 'működött', n: 'működés', stems: ['működ', 'futtat', 'fut', 'üzemel'] } },
+    en: { v: 'work', past: 'worked', n: 'operation', syn: ['function', 'operate'] },
+    hu: { inf: 'működni', v: 'működik', past: 'működött', n: 'működés', stems: ['működ', 'futtat', 'üzemel'] } },
   { root: 'fiks', group: 'actions', cls: 'sa', concept: 'Fixing / Assignment',
     en: { v: 'set', past: 'set', n: 'setting', syn: ['fix', 'repair', 'configure', 'assign', 'adjust'] },
     hu: { inf: 'beállítani', v: 'beállít', past: 'beállított', n: 'beállítás', stems: ['beállít', 'állít', 'javít', 'konfigurál', 'rögzít'] } },
@@ -362,7 +364,7 @@ export const LEXICON = [
     hu: { inf: 'számozni', v: 'számoz', past: 'számozott', n: 'szám', stems: ['szám', 'mennyiség', 'összeg'] } },
   { root: 'volun', group: 'core', cls: 'sa', concept: 'Desire / Will',
     en: { v: 'want', past: 'wanted', n: 'wish', syn: ['wish', 'desire', 'would like', 'need'] },
-    hu: { inf: 'akarni', v: 'akar', past: 'akart', n: 'kívánság', stems: ['akar', 'kíván', 'szeretne', 'kell'] } },
+    hu: { inf: 'akarni', v: 'akar', past: 'akart', n: 'kívánság', stems: ['akar', 'kíván', 'szeretne', 'kell', 'kér'] } },
   { root: 'verit', group: 'core', cls: 'sa', concept: 'Truth',
     en: { v: 'verify', past: 'verified', n: 'truth', adj: 'true', syn: ['true', 'real', 'valid'] },
     hu: { inf: 'igazolni', v: 'igazol', past: 'igazolt', n: 'igazság', adj: 'igaz', stems: ['igaz', 'valós', 'érvényes'] } },
@@ -397,6 +399,9 @@ export const LEXICON = [
     en: { n: 'it', obj: 'it', poss: 'its', syn: ['it', 'he', 'she', 'him', 'her', 'its', 'they', 'them', 'that', 'there', 'this'] },
     hu: { n: 'az', obj: 'azt', poss: 'annak a', stems: ['az', 'azt', 'azt', 'ő', 'őt', 'neki', 'azok', 'ott', 'ezt', 'ez', 'őket'] } },
 ];
+
+/** Spec roots first, then the everyday-speech extension (lexicon-everyday.js). */
+export const LEXICON = [...BASE_LEXICON, ...EVERYDAY_LEXICON];
 
 /** Hungarian particle + verb combinations that change the root: { root: { particle: newRoot } }. */
 export const HU_PARTICLE_VERBS = {
