@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SEMA Playground</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">SEMA</span>
+      <span class="tagline">Playground · spec v1.5</span>
+    </div>
+    <nav class="modes" role="tablist" aria-label="Translation direction">
+      <button role="tab" data-mode="sema" aria-selected="true">SEMA → English / Magyar</button>
+      <button role="tab" data-mode="en">English → SEMA</button>
+      <button role="tab" data-mode="hu">Magyar → SEMA</button>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <section class="workspace">
+      <div class="card input-card">
+        <label for="input" id="input-label">SEMA text</label>
+        <textarea id="input" rows="3" spellcheck="false" autocomplete="off"></textarea>
+        <div id="pills"></div>
+        <div id="error" class="error" hidden></div>
+      </div>
+
+      <div id="generated" class="card generated" hidden></div>
+
+      <div id="results" class="card results" hidden>
+        <div class="tabs" role="tablist" aria-label="Output views">
+          <button role="tab" data-view="translation" aria-selected="true">Translation</button>
+          <button role="tab" data-view="ast">AST tree</button>
+          <button role="tab" data-view="json">JSON frame</button>
+        </div>
+        <div id="view-translation" class="view"></div>
+        <div id="view-ast" class="view" hidden></div>
+        <div id="view-json" class="view" hidden></div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <details class="card" open>
+        <summary>Examples</summary>
+        <div id="examples"></div>
+      </details>
+      <details class="card" open>
+        <summary>Dictionary</summary>
+        <input id="dict-search" type="search" placeholder="Search roots, English or Hungarian…" aria-label="Search dictionary">
+        <div id="dictionary"></div>
+      </details>
+      <details class="card">
+        <summary>Conformance runner</summary>
+        <p class="muted">Spec §10.4: 25 sentences must parse and round-trip, 10 must be rejected.</p>
+        <button id="run-conformance" class="primary">Run self-test</button>
+        <div id="conformance"></div>
+      </details>
+    </aside>
+  </main>
+
+  <footer class="footer muted">
+    Translations into English and Hungarian are literal glosses: they show what a sentence could mean, not how a native speaker would say it.
+  </footer>
+
+  <script type="module" src="src/ui/app.js"></script>
+</body>
+</html>

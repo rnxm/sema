@@ -1,0 +1,73 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { lex, classifyBlock, parse, serialize, toJson, SemaError } from '../src/core/index.js';
+import { runConformance } from '../src/conformance.js';
+import { ALL_MODIFIERS } from '../src/data/modifiers.js';
+
+test('spec §10.4 conformance: 25 accepted with round-trip, 10 rejected', () => {
+  const results = runConformance();
+  const failed = results.filter((r) => !r.pass);
+  assert.deepEqual(failed, []);
+  assert.equal(results.length, 35);
+});
+
+test('the modifier inventory has exactly 33 CV modifiers', () => {
+  assert.equal(ALL_MODIFIERS.length, 33);
+});
+
+test('lexer groups spoken digits and spoken literals', () => {
+  const toks = lex('deva fiks gasa dus prim dec pent teka fail we kilo oskar ze .');
+  const num = toks.find((t) => t.type === 'NUM');
+  assert.equal(num.value, '21.5');
+  assert.equal(num.spoken, true);
+  const lit = toks.find((t) => t.type === 'LIT');
+  assert.equal(lit.value, 'kilo oskar');
+  assert.equal(toks.at(-1).type, 'DOT');
+});
+
+test('lexer detaches a trailing period but keeps decimals', () => {
+  assert.deepEqual(lex('gasa 21.5.').map((t) => t.type), ['BLK', 'NUM', 'DOT']);
+});
+
+test('lexer reports positions for forbidden letters', () => {
+  assert.throws(() => lex('va lern teka xilo .'), (e) => e instanceof SemaError && e.start === 13);
+});
+
+test('block classifier slots', () => {
+  assert.deepEqual(classifyBlock('rupajadeva'), { kind: 'pred', raw: 'rupajadeva', neg: true, tense: 'pa', aspect: 'ja', mood: 'de' });
+  assert.deepEqual(classifyBlock('tedamoka'), { kind: 'nom', raw: 'tedamoka', case: 'te', det: 'da', qty: 'mo', cls: 'ka' });
+  assert.throws(() => classifyBlock('dapava'), /found "da"/);
+  assert.throws(() => classifyBlock('teda'), /missing its classifier/);
+});
+
+test('JSON frame matches spec §5 example 1 exactly', () => {
+  assert.deepEqual(toJson(parse('rudeva start tedaka makin .')), {
+    action: { head: 'start', modifiers: [] }, neg: true, tense: 'present', aspect: null, mood: 'must',
+    subject: { implicit: 'addressee' },
+    object: { case: 'te', det: 'def', qty: null, class: 'thing', is: { head: 'makin', modifiers: [] } },
+    to: null, from: null, at: null, with_tool: null, manner: null, that: null, which: null, of: null, question: null,
+  });
+});
+
+test('JSON frame matches spec §5 example 2 exactly', () => {
+  const f = toJson(parse('deva fiks tesa varm gasa 21.5 nilo kamer 3 .'));
+  assert.deepEqual(f.to, { case: 'ga', det: null, qty: null, class: 'state', is: { head: '21.5', modifiers: [] } });
+  assert.deepEqual(f.at, { case: 'ni', det: null, qty: null, class: 'place', is: { head: '3', modifiers: ['kamer'] } });
+});
+
+test('clause coordination and conditionals get a logic wrapper', () => {
+  const f = toJson(parse('hi sudasa power va zen la petit ze deva stop tetosa task .'));
+  assert.equal(f.logic, 'if');
+  assert.equal(f.condition.manner.head, 'petit');
+  assert.equal(f.then.object.qty, 'all');
+});
+
+test('repeated case phrases become arrays', () => {
+  const f = toJson(parse('deva send teka mesag gape "Anna" gape "Bob" .'));
+  assert.equal(f.to.length, 2);
+});
+
+test('serialize keeps spoken digits spoken', () => {
+  const text = 'deva fiks tesa varm gasa dus prim dec pent nilo kamer tris .';
+  assert.equal(serialize(parse(text)), text);
+});
