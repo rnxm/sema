@@ -118,3 +118,11 @@ test('voice serialize still writes spoken numbers with negat', () => {
   const text = 'deva fiks tesa varm gasa negat pent .';
   assert.equal(serialize(parse(text)), text);
 });
+
+test('the agent primer stays short and its examples parse', async () => {
+  const { readFileSync } = await import('node:fs');
+  const text = readFileSync(new URL('../docs/agent/primer.md', import.meta.url), 'utf8');
+  assert.ok(text.length < 4000, `primer is ${text.length} characters; keep it under ~1,000 tokens`);
+  const block = text.split('```')[1].trim().split('\n');
+  for (const line of block) assert.doesNotThrow(() => parseWire(line), line);
+});

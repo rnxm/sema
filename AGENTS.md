@@ -4,14 +4,15 @@ This repo is built and extended mostly by AI coding agents. Read this first; it 
 
 ## What this is
 
-A zero-dependency, zero-build web playground for **SEMA v1.6**, a constructed command language.
+A zero-dependency, zero-build web playground and library for **SEMA v2.0**, a constructed language with a spoken
+form (SEMA-voice) and a compact written form for AI agents (SEMA-wire, spec §11). Both share one grammar and one AST.
 Users can:
 
 1. type SEMA and see a literal English and Hungarian translation, a word-by-word gloss, the AST tree and the JSON execution frame;
 2. type English or Hungarian and get a best-effort SEMA translation (then all of the above for it).
 
 Translations into English/Hungarian are **literal glosses**: they show what a sentence could mean, not idiomatic output.
-The language is defined by the v1.6 spec in `src/spec/` (shown at the bottom of the page): the original v1.5 spec
+The language is defined by the v2.0 spec in `src/spec/` (shown at the bottom of the page): the original v1.5 spec
 (`SEMA – Complete Specification … (v1.5)`) plus the changes in `docs/decisions.md`. Change the language → update both.
 
 ## Commands
@@ -19,10 +20,11 @@ The language is defined by the v1.6 spec in `src/spec/` (shown at the bottom of 
 ```sh
 npm test      # node:test, no install needed (Node >= 20)
 npm start     # static server on http://localhost:8080 (PORT=… to change)
+npm run bench # token benchmark; needs `npm install` (js-tiktoken, the only dev dependency)
 ```
 
-There is no bundler, no transpiler and no `node_modules`. Browsers load `src/**` as native ES modules.
-Keep it that way: do not add dependencies or a build step without asking the owner.
+There is no bundler and no transpiler. Browsers load `src/**` as native ES modules. The page and the tests need no
+`node_modules`; only `scripts/bench.js` uses the dev dependency. Do not add other dependencies or a build step without asking the owner.
 
 ## Layout and module boundaries
 
@@ -32,11 +34,17 @@ src/data/                      PURE DATA — edit these to change the language
   lexicon.js                     spec roots with EN/HU forms + COMPOUNDS + HU_PARTICLE_VERBS; exports LEXICON
   lexicon-everyday.js            everyday-speech roots (one line each, see the w() helper); merged into LEXICON
   modifiers.js                   the 33 CV modifiers and their gloss labels
-  digits.js                      spoken digit roots
+  digits.js                      spoken digit roots (+ negat, the minus sign)
+  wire.js                        voice root -> SEMA-wire word (single-token English lemmas) and comparison words
   examples.js                    spec §9 valid sentences (+ EN/HU text), spec §10.4 invalid sentences
 src/core/                      THE LANGUAGE ENGINE (spec §10.2 modules 1–5). No DOM, no translation.
   lexer.js → blocks.js → parser.js → serialize.js / frame.js
+  wire.js                        SEMA-wire: lexWire, parseWire, serializeWire, toWire, toVoice (same AST as parse)
   index.js                       public API: lex, classifyBlock, parse, serialize, roundTrip, toJson, SemaError
+src/agent/                     AGENT KIT. Depends on core + data. frame.js sparse agent frame; toolcall.js tool-call bridge;
+                                 schema.js JSON Schema; index.js public API
+bench/corpus.js                60 agent messages in English, JSON and SEMA-wire (benchmark + playground examples)
+docs/agent/                    primer.md (system-prompt primer), sema-wire.gbnf (grammar for constrained decoding)
 src/translate/                 TRANSLATION. Depends on core + data. No DOM.
   meaning.js                     AST → language-neutral "meaning" tree (the hub of all translation)
   render/en.js, render/hu.js     meaning → English / Hungarian text
@@ -59,7 +67,7 @@ tests/                         node:test suites
 docs/decisions.md              how we resolved gaps/contradictions in the spec
 ```
 
-Dependency direction is strictly `data ← core ← translate ← ui` (and `core ← voice ← ui`, `core ← spec ← ui`). Never import `ui` from `core`/`translate`,
+Dependency direction is strictly `data ← core ← translate ← ui` (and `core ← voice ← ui`, `core ← agent ← spec ← ui`). Never import `ui` from `core`/`translate`,
 and never touch the DOM outside `src/ui/`.
 
 ## The meaning tree is the hub
@@ -76,6 +84,10 @@ To add a new natural language (say German): add `de` forms to lexicon entries, w
 add a mode button in `index.html`/`app.js`, and add tests.
 
 ## Common tasks
+
+- **Change wire form**: `src/core/wire.js` (+ `docs/agent/primer.md` and `sema-wire.gbnf`). `tests/wire.test.js` checks that
+  every voice sentence converts to wire and back to the same AST, and that `bench/corpus.js` parses.
+- **Add a root**: also give it a wire word in `src/data/wire.js` and run `npm run bench -- --check` (it must be one token).
 
 - **Add or change a root**: edit `src/data/lexicon.js` (spec roots) or `src/data/lexicon-everyday.js` (everything else).
   EN `syn` and HU `stems` drive reverse lookup. `tests/lexicon.test.js` enforces C…C, a 2-letter distance and the 300-root cap.

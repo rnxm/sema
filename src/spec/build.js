@@ -1,4 +1,4 @@
-// Builds the v1.6 specification as HTML for one language. Pure (no DOM): text from text-en.js / text-hu.js,
+// Builds the v2.0 specification as HTML for one language. Pure (no DOM): text from text-en.js / text-hu.js,
 // tables generated from src/data and frames from the real parser, so the spec cannot drift from the engine.
 
 import { SPEC_EN } from './text-en.js';
@@ -6,12 +6,15 @@ import { SPEC_HU } from './text-hu.js';
 import { ALPHABET, MODIFIER_TEXT, STRUCT_TEXT, INVALID_WHY_HU } from './alphabet.js';
 import { CASES, DETERMINERS, QUANTITIES, CLASSIFIERS, TENSES, ASPECTS, MOODS, STRUCTURAL, NEG, PRED_ANCHOR, PROP_ANCHOR } from '../data/modifiers.js';
 import { LEXICON } from '../data/lexicon.js';
-import { DIGIT_ROOTS, DECIMAL_ROOT } from '../data/digits.js';
+import { DIGIT_ROOTS, DECIMAL_ROOT, MINUS_ROOT } from '../data/digits.js';
+import { WIRE_WORDS } from '../data/wire.js';
+import { parseWire } from '../core/wire.js';
+import { toAgentFrame } from '../agent/frame.js';
 import { VALID_EXAMPLES, INVALID_EXAMPLES } from '../data/examples.js';
 import { parse, toJson } from '../core/index.js';
 
 export const SPEC = { en: SPEC_EN, hu: SPEC_HU };
-export const SPEC_VERSION = '1.6';
+export const SPEC_VERSION = '2.0';
 
 const L = {
   en: {
@@ -23,7 +26,7 @@ const L = {
       people: 'People', nature: 'Nature', food: 'Food', home: 'Home', places: 'Places', body: 'Body', feelings: 'Feelings',
       qualities: 'Qualities', colours: 'Colours', time: 'Time', ideas: 'Ideas' },
     deictic: { min: 'I, me', tun: 'you', dit: 'it, he, she, that (refers back)' },
-    decimal: 'decimal point',
+    decimal: 'decimal point', minus: 'minus (first only)', wire: 'Wire',
   },
   hu: {
     letter: 'Betű', ipa: 'IPA', sound: 'Kiejtés', example: 'Példa', cat: 'Kategória', mod: 'Jelző', meaning: 'Jelentés', gloss: 'Megfelelő',
@@ -34,7 +37,7 @@ const L = {
       people: 'Emberek', nature: 'Természet', food: 'Étel', home: 'Otthon', places: 'Helyek', body: 'Test', feelings: 'Érzések',
       qualities: 'Tulajdonságok', colours: 'Színek', time: 'Idő', ideas: 'Gondolatok' },
     deictic: { min: 'én, engem', tun: 'te, téged', dit: 'az, ő (visszautal)' },
-    decimal: 'tizedesvessző',
+    decimal: 'tizedesvessző', minus: 'mínusz (csak elöl)', wire: 'Wire',
   },
 };
 
@@ -103,7 +106,9 @@ const PLACEHOLDERS = {
   blockCount: (lang) => { const c = blockCounts(); return esc(L[lang].count(c.spellings, c.blocks)); },
   rootCount: () => String(LEXICON.filter((e) => !e.deictic).length),
   digits: (lang) => table([L[lang].root, L[lang].value],
-    [...Object.entries(DIGIT_ROOTS).map(([r, d]) => [code(r), d]), [code(DECIMAL_ROOT), esc(L[lang].decimal)]]),
+    [...Object.entries(DIGIT_ROOTS).map(([r, d]) => [code(r), d]), [code(DECIMAL_ROOT), esc(L[lang].decimal)], [code(MINUS_ROOT), esc(L[lang].minus)]]),
+  wireWords: (lang) => table([L[lang].root, L[lang].wire, lang === 'hu' ? L.hu.hu : L.en.en],
+    LEXICON.filter((e) => WIRE_WORDS[e.root]).map((e) => [code(e.root), `<code class="wire">${esc(WIRE_WORDS[e.root])}</code>`, esc(lang === 'hu' ? e.hu.n ?? e.hu.inf ?? '' : e.en.n ?? e.en.v ?? e.concept)])),
   deictics: (lang) => table([L[lang].root, L[lang].cls, L[lang].meaning],
     LEXICON.filter((e) => e.deictic).map((e) => [code(e.root), code(e.cls), esc(L[lang].deictic[e.root])])),
   lexicon: lexiconTables,
@@ -117,6 +122,7 @@ export function buildSpec(lang = 'en') {
   const src = SPEC[lang];
   const fill = (html) => html.replace(/\{\{([^}]+)\}\}/g, (_, key) => {
     if (key.startsWith('frame:')) return `<pre>${esc(JSON.stringify(toJson(parse(key.slice(6))), null, 2))}</pre>`;
+    if (key.startsWith('agentFrame:')) return `<pre>${esc(JSON.stringify(toAgentFrame(parseWire(key.slice(11))), null, 2))}</pre>`;
     const f = PLACEHOLDERS[key];
     if (!f) throw new Error(`Unknown spec placeholder {{${key}}}`);
     return f(lang);

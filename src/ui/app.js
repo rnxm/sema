@@ -1,7 +1,13 @@
 // Page wiring. All language logic lives in src/core and src/translate; this file only
 // reads input, calls those modules and renders the results.
 
-import { parse, toJson, roundTrip, SemaError } from '../core/index.js';
+import { parse, toJson, roundTrip, deepEqual, SemaError } from '../core/index.js';
+import { parseWire, serializeWire, toVoice } from '../core/wire.js';
+import { toAgentFrame } from '../agent/frame.js';
+import { toToolCall } from '../agent/toolcall.js';
+import { WIRE_WORDS } from '../data/wire.js';
+import { CORPUS } from '../../bench/corpus.js';
+import { estimateTokens } from './tokens.js';
 import { translateAst } from '../translate/fromSema.js';
 import { interlinear } from '../translate/interlinear.js';
 import { toSema } from '../translate/toSema.js';
@@ -18,13 +24,19 @@ import { mountSpec } from './spec.js';
 import { mountBuilder, render as renderBuilder } from './builder.js';
 
 const $ = (id) => document.getElementById(id);
-const state = { mode: 'sema', view: 'translation', treeLang: 'en', text: { sema: '', en: '', hu: '' } };
+const state = { mode: 'sema', view: 'translation', treeLang: 'en', text: { sema: '', en: '', hu: '', wire: '' } };
 
 const MODE_INFO = {
   sema: { label: 'SEMA text', placeholder: 'deva start tedaka makin .', prose: false },
   en: { label: 'English text', placeholder: 'Start the machine and send a report to Anna.', prose: true },
   hu: { label: 'Magyar szöveg', placeholder: 'Indítsd el a gépet és küldj egy jelentést Annának!', prose: true },
+  wire: { label: 'SEMA-wire (for agents)', placeholder: 'de start machine', prose: false },
 };
+
+/** Voice text for an AST, or null when it uses wire-only words. */
+function voiceOf(ast) {
+  try { return toVoice(serializeWire(ast)); } catch { return null; }
+}
 
 // ── rendering ────────────────────────────────────────────────────────────────
 function showError(err, text) {
@@ -46,14 +58,14 @@ function renderTranslation(ast, semaText) {
   view.classList.add('translation');
   const en = translateAst(ast, 'en');
   const hu = translateAst(ast, 'hu');
-  view.append(
+  view.append(...[
     h('div.lang', {}, h('h3', {}, 'English'), h('div.say', {}, h('div.sentence', {}, en), speakButton(en, 'en', 'English'))),
     h('div.lang', {}, h('h3', {}, 'Magyar'), h('div.say', {}, h('div.sentence', {}, hu), speakButton(hu, 'hu', 'Magyar'))),
-    h('div.lang', {}, h('h3', {}, 'Spoken stress'), h('div.say', {}, h('div.stress', {}, stressGuide(semaText)), speakButton(semaText, 'sema', 'SEMA'))),
+    semaText ? h('div.lang', {}, h('h3', {}, 'Spoken stress'), h('div.say', {}, h('div.stress', {}, stressGuide(semaText)), speakButton(semaText, 'sema', 'SEMA'))) : null,
     h('div.lang', {}, h('h3', {}, 'Word by word'),
       h('div.gloss', {}, interlinear(ast).filter((i) => i.kind !== 'dot').map((i) =>
         h(`div.item.${i.kind}`, {}, h('div.s', {}, i.sema), h('div.e', {}, i.en), h('div.h', {}, i.hu))))),
-  );
+  ].filter(Boolean));
 }
 
 function renderAst(ast) {
@@ -69,7 +81,9 @@ function renderAst(ast) {
 
 function renderJson(ast) {
   const view = clear($('view-json'));
-  const rt = roundTrip(ast);
+  const rt = state.mode === 'wire'
+    ? (() => { const text = serializeWire(ast); try { return { ok: deepEqual(parseWire(text), ast), text }; } catch { return { ok: false, text }; } })()
+    : roundTrip(ast);
   view.append(
     h('p', {}, h(`span.badge.${rt.ok ? 'ok' : 'fail'}`, {}, rt.ok ? 'Round-trip OK' : 'Round-trip mismatch'),
       ' ', h('span.muted', {}, 'canonical: '), h('code', {}, rt.text)),
@@ -77,16 +91,35 @@ function renderJson(ast) {
   );
 }
 
-function analyzeSema(semaText) {
+function renderWire(ast) {
+  const view = clear($('view-wire'));
+  const wire = serializeWire(ast);
+  const voice = voiceOf(ast);
+  const frame = toAgentFrame(ast);
+  let call = null;
+  try { call = toToolCall(frame); } catch { /* questions, statements and conditionals are not tool calls */ }
+  const row = (title, text, note) => h('div.lang', {}, h('h3', {}, title),
+    h('div.wire-row', {}, h('code.wire-text', {}, text), note ? h('span.badge.tok', {}, note) : null));
+  view.append(...[
+    row('SEMA-wire', wire, `≈ ${estimateTokens(wire)} tokens`),
+    row('SEMA-voice', voice ?? 'No voice form: uses words outside the SEMA lexicon.', voice ? `≈ ${estimateTokens(voice)} tokens` : null),
+    h('div.lang', {}, h('h3', {}, 'Agent frame'), h('pre.json', {}, JSON.stringify(frame, null, 2))),
+    call ? h('div.lang', {}, h('h3', {}, 'Tool call'), h('pre.json', {}, JSON.stringify(call, null, 2))) : null,
+    h('p.muted', {}, 'Token counts here are estimates. On 60 agent messages measured with real tokenizers (npm run bench), wire is 9% shorter than English and 46% shorter than JSON.'),
+  ].filter(Boolean));
+}
+
+function analyzeSema(semaText, form = 'voice') {
   const results = $('results');
   if (!semaText.trim()) { results.hidden = true; showError(null); return null; }
   try {
-    const ast = parse(semaText);
+    const ast = form === 'wire' ? parseWire(semaText) : parse(semaText);
     showError(null);
     results.hidden = false;
-    renderTranslation(ast, semaText);
+    renderTranslation(ast, form === 'wire' ? voiceOf(ast) : semaText);
     renderAst(ast);
     renderJson(ast);
+    renderWire(ast);
     return ast;
   } catch (e) {
     if (!(e instanceof SemaError)) console.error(e);
@@ -121,6 +154,11 @@ function update() {
   saveHash();
   const pills = clear($('pills'));
   queueMicrotask(renderBuilder);
+  if (state.mode === 'wire') {
+    $('generated').hidden = true;
+    analyzeSema(text, 'wire');
+    return;
+  }
   if (state.mode === 'sema') {
     $('generated').hidden = true;
     let errRange = null;
@@ -140,6 +178,13 @@ function update() {
 
 // ── mode / view switching ────────────────────────────────────────────────────
 function switchMode(mode, text) {
+  // Voice <-> wire: carry the sentence over when it parses.
+  if (text === undefined && state.mode !== mode) {
+    try {
+      if (state.mode === 'sema' && mode === 'wire') text = serializeWire(parse(state.text.sema));
+      if (state.mode === 'wire' && mode === 'sema') text = toVoice(state.text.wire);
+    } catch { /* keep the target's own text */ }
+  }
   state.mode = mode;
   if (text !== undefined) state.text[mode] = text;
   for (const b of document.querySelectorAll('.modes button')) b.setAttribute('aria-selected', String(b.dataset.mode === mode));
@@ -155,13 +200,17 @@ function switchMode(mode, text) {
 function switchView(view) {
   state.view = view;
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.view === view));
-  for (const v of ['translation', 'ast', 'json']) $(`view-${v}`).hidden = v !== view;
+  for (const v of ['translation', 'ast', 'json', 'wire']) $(`view-${v}`).hidden = v !== view;
 }
 
 // ── sidebar ──────────────────────────────────────────────────────────────────
 function renderExamples() {
   const box = clear($('examples'));
   const pick = (text) => { $('input').value = text; update(); };
+  if (state.mode === 'wire') {
+    for (const ex of CORPUS) box.append(h('button.example', { onclick: () => pick(ex.wire) }, h('span.s', {}, ex.wire), h('span.t', {}, ex.en)));
+    return;
+  }
   if (state.mode === 'sema') {
     box.append(h('div.ex-head', {}, 'Valid'));
     for (const ex of VALID_EXAMPLES) box.append(h('button.example', { onclick: () => pick(ex.sema) }, h('span.s', {}, ex.sema), h('span.t', {}, ex.en)));
@@ -184,17 +233,18 @@ function renderDictionary() {
     box.append(h('div.dict-row', {
       title: 'Click to insert',
       onclick: () => {
-        if (state.mode !== 'sema') switchMode('sema');
+        if (state.mode !== 'sema' && state.mode !== 'wire') switchMode('sema');
         const input = $('input');
         const pos = input.selectionStart ?? input.value.length;
         const before = input.value.slice(0, pos);
-        const ins = `${before && !before.endsWith(' ') ? ' ' : ''}${e.root} `;
+        const word = state.mode === 'wire' ? WIRE_WORDS[e.root] ?? e.root : e.root;
+        const ins = `${before && !before.endsWith(' ') ? ' ' : ''}${word} `;
         input.value = before + ins + input.value.slice(pos);
         input.focus();
         input.selectionStart = input.selectionEnd = pos + ins.length;
         update();
       },
-    }, h('span.r', {}, e.root), h('span.m', {}, [e.en.n ?? e.en.v ?? e.concept, e.hu.n ?? e.hu.inf].filter(Boolean).join(' · '))));
+    }, h('span.r', {}, e.root), h('span.m', {}, [WIRE_WORDS[e.root] ? `wire: ${WIRE_WORDS[e.root]}` : null, e.en.n ?? e.en.v ?? e.concept, e.hu.n ?? e.hu.inf].filter(Boolean).join(' · '))));
   }
 }
 
@@ -217,7 +267,7 @@ function loadHash() {
   const params = new URLSearchParams(location.hash.slice(1));
   const mode = params.get('mode');
   if (mode && MODE_INFO[mode]) state.mode = mode;
-  state.text[state.mode] = params.get('q') ?? (state.mode === 'sema' ? VALID_EXAMPLES[2].sema : '');
+  state.text[state.mode] = params.get('q') ?? (state.mode === 'sema' ? VALID_EXAMPLES[2].sema : state.mode === 'wire' ? CORPUS[0].wire : '');
 }
 
 // ── boot ─────────────────────────────────────────────────────────────────────
@@ -231,7 +281,11 @@ mountThemeToggle($('theme-toggle'));
 mountSpec($('spec'));
 mountSoundButton($('sound-slot'));
 mountBuilder($('builder'), {
-  getText: () => (state.mode === 'sema' ? $('input').value : state.generated ?? state.text.sema),
+  getText: () => {
+    if (state.mode === 'sema') return $('input').value;
+    if (state.mode === 'wire') { try { return toVoice($('input').value); } catch { return state.text.sema; } }
+    return state.generated ?? state.text.sema;
+  },
   setText: (t) => {
     if (state.mode !== 'sema') switchMode('sema', t);
     else { $('input').value = t; update(); }

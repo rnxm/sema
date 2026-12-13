@@ -1,13 +1,24 @@
-// SEMA v1.6 specifikáció, magyar szöveg. Ugyanaz a tartalom, mint text-en.js; a {{helyőrzőket}}
+// SEMA v2.0 specifikáció, magyar szöveg. Ugyanaz a tartalom, mint text-en.js; a {{helyőrzőket}}
 // a src/ui/spec.js tölti ki az adatokból. Minden " ."-ra végződő <code> elemezhető (tests/spec.test.js).
 
 export const SPEC_HU = {
-  title: 'SEMA v1.6 specifikáció',
+  title: 'SEMA v2.0 specifikáció',
   lead: 'A v1.5 és az azóta elfogadott változások. A táblázatok az elemző adataiból készülnek.',
   chapters: [
     {
-      id: 'changes', title: 'Mi változott a v1.6-ban',
+      id: 'changes', title: 'Mi változott a v2.0-ban',
       html: `
+<p>A v2.0-tól a SEMA MI-ügynökök közötti üzenetnyelvként is használható: olyan determinisztikus, mint a JSON, és kevesebb tokenbe kerül, mint az angol.</p>
+<ul>
+  <li><b>Két felszíni forma, egy nyelvtan.</b> A SEMA-voice a v1.6 beszélt formája. A SEMA-wire tömör írott forma ügynököknek. Mindkettő ugyanarra a szintaxisfára elemződik, és átalakíthatók egymásba (11. fejezet).</li>
+  <li><b>Wire szókincs.</b> Minden fogalmi gyöknek van wire szava: egy angol szótő, amely a gyakori LLM-tokenizálókban egyetlen token (<code>makin</code> → <code class="wire">machine</code>). Minden más kisbetűs szó nyitott osztályú gyök.</li>
+  <li><b>Értékek.</b> Negatív számok és kitevők (<code>-5</code>, <code>1.5e3</code>; kimondva <i>negat pent</i>), hivatkozás korábbi üzenetre (<code>#12</code>) és beágyazott JSON-érték (3. és 5. fejezet).</li>
+  <li><b>Összehasonlítás.</b> Hat gyök: <code>mazor subor mazeg meneg bilanc dispar</code> (&gt; &lt; ≥ ≤ = ≠), wire formában <code class="wire">gt lt ge le eq ne</code> (5. fejezet).</li>
+  <li><b>Hatóköri szabály.</b> A tagadás, a kvantorok és a <code>ku</code> a tagmondatban utánuk következő részre hatnak (5. fejezet).</li>
+  <li><b>Ügynökkeret.</b> Ritka, típusos JSON-keret JSON Schemával, és leképezés eszközhívásokra (11.4).</li>
+  <li><b>Mérés.</b> 60 tipikus ügynöküzeneten a SEMA-wire 9%-kal kevesebb tokent használ, mint a tömör angol, és 46%-kal kevesebbet, mint a kézzel írt, tömörített JSON (o200k és cl100k, <code class="wire">npm run bench</code>).</li>
+</ul>
+<h4>Változások a v1.6-ban</h4>
 <ul>
   <li><b>Hatókör: hétköznapi beszéd.</b> A SEMA már nem csak gépvezérlésre szolgál, hanem hétköznapi beszédre is (emberek, étel, otthon, érzések, idő, gondolatok). A nyelvtan nem változott, csak a szókincs bővült.</li>
   <li><b>Szókincs: {{rootCount}} fogalmi gyök</b> (v1.5: 60), plusz 3 mutató-gyök és 11 számjegy-gyök. A felső korlát továbbra is 300 fogalmi gyök.</li>
@@ -63,12 +74,14 @@ export const SPEC_HU = {
     {
       id: 'tokens', title: '3. Az öt tokentípus',
       html: `
-<p>Minden token pusztán az alakja alapján, szótár nélkül besorolható.</p>
+<p>Minden voice token pusztán az alakja alapján, szótár nélkül besorolható. (A wire forma helyette a funkciószavak zárt listáját használja, 11. fejezet.)</p>
 <table><thead><tr><th>Típus</th><th>Minta</th><th>Példák</th></tr></thead><tbody>
 <tr><td>Blokk</td><td>Csak CV szótagok: <code>^([bcdfghjklmnprstvwz][aeiou])+$</code>. Mindig magánhangzóra végződik.</td><td><code>va</code> <code>pava</code> <code>tedaka</code> <code>rudeva</code></td></tr>
 <tr><td>Gyök</td><td>Legalább 3 betű, mássalhangzóval kezdődik és végződik: <code>^[bcdfghjklmnprstvwz].*[bcdfghjklmnprstvwz]$</code></td><td><code>lern</code> <code>makin</code> <code>min</code> <code>prim</code></td></tr>
-<tr><td>Szám</td><td>Számjegyek legfeljebb egy tizedesponttal, vagy kimondott számjegy-gyökök</td><td><code>3</code> <code>21.5</code> <i>dus prim dec pent</i></td></tr>
+<tr><td>Szám</td><td>Számjegyek elöl opcionális mínusszal, legfeljebb egy tizedesponttal és opcionális kitevővel; vagy kimondott számjegy-gyökök</td><td><code>3</code> <code>21.5</code> <code>-5</code> <code>1.5e3</code> <i>dus prim dec pent</i></td></tr>
 <tr><td>Literál</td><td>Idézőjeles szöveg, vagy <code>we</code> és <code>ze</code> közé zárt betűzés</td><td><code>"Anna"</code> <i>we kilo oskar ze</i></td></tr>
+<tr><td>JSON-érték (v2.0)</td><td>Soron belül írt JSON-objektum vagy -tömb. A literálhoz hasonlóan csak frázis feje lehet.</td><td><code>{"retries":3}</code></td></tr>
+<tr><td>Hivatkozás (v2.0)</td><td><code>#</code>, utána betűk, számjegyek, <code>_ . -</code>: korábbi üzenet vagy ismert entitás</td><td><code>#12</code> <code>#run-7</code></td></tr>
 <tr><td>Mondatzáró</td><td>Önálló pont</td><td><code>.</code></td></tr>
 </tbody></table>`,
     },
@@ -134,8 +147,26 @@ export const SPEC_HU = {
 <ul>
   <li>Összetételen belül a fej előtti szám darabszám, és egész kell legyen: <code>deva pren teka 3 leg .</code> „Végy el 3 könyvet!” A <i>teka 2.5 leg</i> hibás.</li>
   <li>Fejként, illetve elvont vagy helyet jelölő főnév után tizedes is állhat: <code>gasa 21.5</code>, <code>nilo kamer 3</code>.</li>
-  <li>Kimondott számokhoz számjegy-gyökök kellenek; a <code>dec</code> a tizedesvessző: <i>dus prim dec pent</i> = 21,5.</li>
-  <li>Literál (<code>"config.yaml"</code>, <i>we kilo oskar ze</i>) csak frázis feje (utolsó eleme) lehet.</li>
+  <li>Kimondott számokhoz számjegy-gyökök kellenek; a <code>dec</code> a tizedesvessző: <i>dus prim dec pent</i> = 21,5. Az elöl álló <code>negat</code> negatívvá teszi a számot: <i>negat pent</i> = -5 (v2.0).</li>
+  <li>Kitevő (<code>1.5e3</code>) csak írásban létezik.</li>
+  <li>Literál (<code>"config.yaml"</code>, <i>we kilo oskar ze</i>) és JSON-érték csak frázis feje (utolsó eleme) lehet.</li>
+</ul>
+<h4>Összehasonlítás (v2.0)</h4>
+<p>Az összehasonlítás állítmány: az alanyt veti össze a tárggyal. <code>hi susa power va mazor teka 90 ze deva stop tetosa task .</code> „Ha a teljesítmény 90 fölött van, állíts le minden feladatot.”</p>
+<table><thead><tr><th>Gyök</th><th>Wire</th><th>Jelentés</th></tr></thead><tbody>
+<tr><td><code>mazor</code></td><td><code class="wire">gt</code></td><td>nagyobb, mint</td></tr>
+<tr><td><code>subor</code></td><td><code class="wire">lt</code></td><td>kisebb, mint</td></tr>
+<tr><td><code>mazeg</code></td><td><code class="wire">ge</code></td><td>legalább</td></tr>
+<tr><td><code>meneg</code></td><td><code class="wire">le</code></td><td>legfeljebb</td></tr>
+<tr><td><code>bilanc</code></td><td><code class="wire">eq</code></td><td>egyenlő</td></tr>
+<tr><td><code>dispar</code></td><td><code class="wire">ne</code></td><td>nem egyenlő</td></tr>
+</tbody></table>
+<h4>Hatókör (v2.0)</h4>
+<ul>
+  <li><b>Lineáris hatókör.</b> A <code>ru</code>, a <code>mo</code> és <code>to</code> kvantor, a <code>nu</code> és <code>ku</code> határozószó a tagmondatban mindarra hat, ami utánuk jön, és semmire, ami előttük áll.</li>
+  <li><code>rudeva delet tenuka fail .</code> „Ne törölj egyetlen fájlt se.” <code>rudeva delet tetoka fail .</code> „Ne töröld az összes fájlt” (néhány törölhető).</li>
+  <li>Egy <code>ke … ze</code>, <code>hi … ze</code> vagy <code>zo … ze</code> tagmondat saját hatókör: a kinti operátorok nem hatnak bele, a bentiek nem hatnak ki.</li>
+  <li>A <code>ce</code> erősebben köt, mint a <code>jo</code>; a <code>hi … ze</code> pontosan egy egységre vonatkozik (5. fejezet, változatlan).</li>
 </ul>`,
     },
     {
@@ -198,7 +229,7 @@ Egyseg          ::= "zo" Kifejezes "ze"
 Tagmondat       ::= Frazis+
 Frazis          ::= Blokk Felsorolas ["ke" Kifejezes "ze"]
 Felsorolas      ::= Osszetetel (("ce" | "jo") Osszetetel)*
-Osszetetel      ::= (Gyok | EgeszSzam)* (Gyok | Szam | Literal)
+Osszetetel      ::= (Gyok | EgeszSzam | Hivatkozas)* (Gyok | Szam | Literal | Hivatkozas)
 Blokk           ::= AllitmanyBlokk | TulajdonsagBlokk | NevszoiBlokk
 AllitmanyBlokk  ::= tetszőleges sorrendben { ["ru"], [Ido], [Aspektus], [Mod], "va" }
 TulajdonsagBlokk::= tetszőleges sorrendben { ["ru"], "la" }
@@ -211,9 +242,13 @@ Hatarozottsag   ::= "da" | "nu" | "ku"
 Mennyiseg       ::= "mo" | "to"
 Osztalyozo      ::= "ka" | "pe" | "sa" | "lo"
 Gyok            ::= C (C | V)+ C
-EgeszSzam       ::= Szamjegy+ | SzamjegyGyok+
-Szam            ::= Szamjegy+ ["." Szamjegy+] | SzamjegyGyok+ ["dec" SzamjegyGyok+]
-Literal         ::= '"' karakter* '"' | "we" token* "ze"</pre>
+EgeszSzam       ::= ["-"] Szamjegy+ | ["negat"] SzamjegyGyok+
+Szam            ::= ["-"] Szamjegy+ ["." Szamjegy+] [("e" | "E") ["+" | "-"] Szamjegy+]
+                  | ["negat"] SzamjegyGyok+ ["dec" SzamjegyGyok+]
+Literal         ::= '"' karakter* '"' | "we" token* "ze" | Json
+Json            ::= JSON-objektum vagy -tömb (RFC 8259)
+Hivatkozas      ::= "#" (betű | számjegy | "_" | "." | "-")+</pre>
+<p>Hivatkozás állhat bárhol, ahol gyök; JSON-érték, mint minden literál, csak fejként.</p>
 <p>A „tetszőleges sorrendben {…}” azt jelenti, hogy minden felsorolt elem legfeljebb egyszer szerepel (a szögletes zárójelesek elhagyhatók, a többi kötelező), bármilyen sorrendben. A kánoni sorrend a felsorolt. Egy blokk írható egy szóként vagy külön CV szótagokként; egymás melletti CV szavak mindig egy blokkot alkotnak (4.6).</p>
 <h4>Környezetfüggő szabályok</h4>
 <ol>
@@ -252,6 +287,61 @@ Literal         ::= '"' karakter* '"' | "we" token* "ze"</pre>
 {{valid}}
 <h4>Elutasítandó</h4>
 {{invalid}}`,
+    },
+    {
+      id: 'wire', title: '11. SEMA-wire: írott forma MI-ügynököknek',
+      html: `
+<p>A SEMA-wire a SEMA tokeneket olvasó és író gépeknek szánt írott formája. Nyelvtana és szintaxisfája ugyanaz, mint a beszélt SEMA-é (SEMA-voice), három különbséggel: a jelzők külön szavak, az alapértékek elhagyhatók, a gyököket angol szótövek jelölik. Minden üzenetnek továbbra is pontosan egy elemzése van.</p>
+<table><thead><tr><th>Voice</th><th>Wire</th></tr></thead><tbody>
+<tr><td><code>deva start tedaka makin .</code></td><td><code class="wire">de start da machine</code></td></tr>
+<tr><td><code>rudeva delet tenuka fail .</code></td><td><code class="wire">ru de delete nu file</code></td></tr>
+<tr><td><code>hi susa power va mazor teka 90 ze deva stop tetosa task .</code></td><td><code class="wire">hi power gt 90 ze de stop to task</code></td></tr>
+<tr><td><code>va konfirm .</code></td><td><code class="wire">confirm</code></td></tr>
+</tbody></table>
+<h4>11.1 Szavak</h4>
+<ul>
+  <li>A <b>funkciószavak</b> zárt listát alkotnak: a jelzők <code class="wire">su te ga fo ni vi di da nu ku mo to ka pe sa lo na pa fu go ja li de va ru la</code>, a szerkezeti szavak <code class="wire">ke ze hi zo ce jo</code> és az összehasonlítások <code class="wire">gt lt ge le eq ne</code>. A <code>we</code> foglalt (a betűzés csak beszélt formában létezik).</li>
+  <li><b>Minden más kisbetűs szó gyök.</b> A listázott wire szó (11.6) a voice gyökét jelenti; minden más szó <b>nyitott osztályú gyök</b> a szokásos jelentésével (<code class="wire">summarize</code>). Nyitott gyöknek nincs voice alakja, hacsak nem érvényes, foglalatlan voice gyök.</li>
+  <li><code>-</code> jellel összekötött gyökök egy összetételt alkotnak: <code class="wire">sun-glass</code>. Több gyökből álló igét így kell írni.</li>
+  <li><b>Értékek</b>: számok (<code>-5</code>, <code>1.5e3</code>), hivatkozások (<code>#12</code>), JSON (<code>{"retries":3}</code>), idézőjeles szöveg (<code>"two words"</code>) és <b>csupasz azonosítók</b>: nagybetűt, számjegyet, <code>. _ / : @ +</code> vagy <code>-</code> jelet tartalmazó szó idézőjel nélküli literál (<code>config.yaml</code>, <code>Anna</code>, <code>/tmp/out.csv</code>).</li>
+  <li><b>Sortörés</b> vagy önálló <code>.</code> zárja az üzenetet.</li>
+</ul>
+<h4>11.2 Szegmensek</h4>
+<p>A tagmondat szegmensek sora. A szegmens jelzők sora és utána az értéke. A jelzők döntik el a szegmens szerepét:</p>
+<table><thead><tr><th>Jelzők</th><th>Szegmens</th><th>Példa</th></tr></thead><tbody>
+<tr><td>esetjelző (su te ga fo ni vi di)</td><td>az az eset</td><td><code class="wire">de copy app.py ga staging server</code></td></tr>
+<tr><td>la, ru la</td><td>tulajdonság</td><td><code class="wire">server va be la down</code></td></tr>
+<tr><td>va, ru, idő, aspektus, mód vagy összehasonlító szó</td><td>állítmány: a következő szó az ige</td><td><code class="wire">task 42 pa fail</code></td></tr>
+<tr><td>nincs, vagy csak da nu ku mo to ka pe sa lo</td><td>helyzeti: az ige előtt alany, utána tárgy</td><td><code class="wire">anna-bot va send report</code></td></tr>
+</tbody></table>
+<ul>
+  <li>Ha a tagmondatban nincs állítmányjelző és összehasonlítás, <b>az első jelző nélküli szó az ige</b>: <code class="wire">test file</code> „tesztelem a fájlt”, <code class="wire">confirm</code> „megerősítem”. Ha az alany áll elöl, az ige kapjon jelzőt: <code class="wire">build va pass</code>.</li>
+  <li>Az <b>ige egy szó</b> (vagy egy kötőjeles összetétel). Az utána jövő szavak a tárgyat kezdik: <code class="wire">de start machine</code>.</li>
+  <li>Jelző nélkül egymást követő értékek <b>egy összetételt</b> alkotnak, a fej a végén, mint a voice formában: <code class="wire">de set temperature ga -5 ni room 3</code>.</li>
+  <li>Az <b>osztályozó</b> elhagyható; alapértéke a frázis utolsó szótári gyökének szokásos osztálya (ha nincs, dolog). A <b>határozottság</b> íratlanul meghatározatlan.</li>
+  <li><code class="wire">ce</code> vagy <code class="wire">jo</code> után az érték a frázist folytatja (<code class="wire">de stop machine ce server</code>); a jelző új tagmondatot kezd (<code class="wire">de stop machine ce de start server</code>). Ezért ce/jo után a tagmondatnak jelzővel kell kezdődnie: <code class="wire">confirm ce su task 42 va be la done</code>.</li>
+  <li>Mondat elején álló magányos <code class="wire">ku</code> eldöntendő kérdést nyit (<code class="wire">ku backup pa finish</code>). Más jelző után a <code class="wire">ku</code> jelentése „melyik” (<code class="wire">su ku pe be pa write app.py</code>), mint a voice 4.6-ban.</li>
+</ul>
+<h4>11.3 Átalakítás</h4>
+<ul>
+  <li>Voice → wire mindig lehetséges és veszteségmentes, kivéve, hogy a kimondott számjegyek és betűzések számjegyként és idézett szövegként íródnak.</li>
+  <li>Wire → voice akkor lehetséges, ha minden gyök szótári gyök vagy érvényes voice gyök.</li>
+  <li>A kimenet kánoni: a jelzők a 4. fejezet sorrendjében, az osztályozó csak ha eltér az alapértéktől, az esetjelző elhagyva, ahol a helyzet megmondja.</li>
+</ul>
+<h4>11.4 Ügynökkeret és eszközhívások</h4>
+<p>Az ügynökkeret a 6. fejezet végrehajtási keretének tömör változata: a null, hamis és alapértékek kimaradnak, a gyökök wire szavak, a számok JSON-számok, a beágyazott JSON értelmezve kerül be, az egyrészes érték skalár, a <code class="wire">task 42</code> pedig <code>{"task": 42}</code> lesz. JSON Schema: <code>src/agent/schema.js</code>.</p>
+{{agentFrame:hi cpu load gt 90 ze de stop to task}}
+<p>A kérés eszközhívásra képezhető: a cselekvés az eszköz neve, a többi mező az argumentumai, a keret mezőin kívüli argumentumok egy JSON-értékként a <code class="wire">vi</code> mezőben utaznak: <code class="wire">de repeat task 42 vi {"delay_min":5}</code> ↔ <code>{"name":"repeat","arguments":{"object":{"task":42},"with_tool":{"delay_min":5}}}</code>.</p>
+<h4>11.5 Tokenköltség</h4>
+<p>Mérve az <code class="wire">npm run bench</code> paranccsal a <code>bench/corpus.js</code> 60 üzenetén (o200k; a cl100k 1%-on belül):</p>
+<table><thead><tr><th>Forma</th><th>Token</th><th>Angolhoz képest</th></tr></thead><tbody>
+<tr><td>Angol, tömör</td><td>499</td><td>0%</td></tr>
+<tr><td>JSON, kézzel írt, tömörített</td><td>843</td><td>+69%</td></tr>
+<tr><td>SEMA-wire</td><td>456</td><td>−9%</td></tr>
+</tbody></table>
+<p>Minden wire szó és funkciószó a kezdő szóközzel együtt egyetlen token az o200k és cl100k tokenizálóban (<code class="wire">npm run bench -- --check</code>). A Claude-tokenizáló API-kulccsal mérhető.</p>
+<h4>11.6 Wire szavak</h4>
+{{wireWords}}`,
     },
   ],
 };

@@ -1,4 +1,4 @@
-// Renders the v1.6 specification (src/spec) at the bottom of the page, with an English/Magyar switch.
+// Renders the v2.0 specification (src/spec) at the bottom of the page, with an English/Magyar switch.
 // The HTML comes from our own source files and data, never from user input.
 
 import { buildSpec } from '../spec/build.js';

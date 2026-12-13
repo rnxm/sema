@@ -16,13 +16,14 @@
     <div class="brand">
       <span class="logo">SEMA</span>
       <span id="sound-slot" class="sound-slot" hidden></span>
-      <span class="tagline">Playground · spec v1.6</span>
+      <span class="tagline">Playground · spec v2.0</span>
     </div>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Theme: automatic" title="Theme: automatic"></button>
     <nav class="modes" role="tablist" aria-label="Translation direction">
       <button role="tab" data-mode="sema" aria-selected="true">SEMA → EN / HU</button>
       <button role="tab" data-mode="en">EN → SEMA</button>
       <button role="tab" data-mode="hu">HU → SEMA</button>
+      <button role="tab" data-mode="wire">Wire</button>
     </nav>
   </header>
 
@@ -45,12 +46,14 @@
       <div id="results" class="card results" hidden>
         <div class="tabs" role="tablist" aria-label="Output views">
           <button role="tab" data-view="translation" aria-selected="true">Translation</button>
-          <button role="tab" data-view="ast">AST tree</button>
+          <button role="tab" data-view="ast">Tree</button>
           <button role="tab" data-view="json">JSON</button>
+          <button role="tab" data-view="wire">Agents</button>
         </div>
         <div id="view-translation" class="view"></div>
         <div id="view-ast" class="view" hidden></div>
         <div id="view-json" class="view" hidden></div>
+        <div id="view-wire" class="view" hidden></div>
       </div>
     </section>
 

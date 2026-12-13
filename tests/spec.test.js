@@ -5,6 +5,7 @@ import { MODIFIER_TEXT, STRUCT_TEXT, INVALID_WHY_HU, ALPHABET } from '../src/spe
 import { ALL_MODIFIERS, STRUCTURAL } from '../src/data/modifiers.js';
 import { INVALID_EXAMPLES } from '../src/data/examples.js';
 import { parse } from '../src/core/index.js';
+import { parseWire, WIRE_FUNCTION_WORDS } from '../src/core/wire.js';
 
 const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
@@ -22,6 +23,18 @@ test('every SEMA sentence quoted in the spec parses, except the must-reject list
         const s = unescape(raw);
         if (!s.endsWith(' .') || s.includes('…') || rejected.has(s)) continue;
         assert.doesNotThrow(() => parse(s), `${lang}/${c.id}: ${s}`);
+      }
+    }
+  }
+});
+
+test('every wire example in the spec parses as SEMA-wire', () => {
+  for (const lang of Object.keys(SPEC)) {
+    for (const c of buildSpec(lang).chapters) {
+      for (const [, raw] of c.html.matchAll(/<code class="wire">([^<]*)<\/code>/g)) {
+        const s = unescape(raw);
+        if (s.startsWith('npm ') || s.split(' ').every((w) => WIRE_FUNCTION_WORDS.includes(w))) continue; // commands, word lists
+        assert.doesNotThrow(() => parseWire(s), `${lang}/${c.id}: ${s}`);
       }
     }
   }

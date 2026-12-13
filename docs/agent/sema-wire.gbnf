@@ -1,0 +1,27 @@
+# SEMA-wire (v2.0) grammar for constrained decoding (llama.cpp GBNF). It covers the token level and
+# the clause shape; the context rules (one verb per clause, at most one su/te phrase, flag slots) are
+# checked by parseWire() in src/core/wire.js, which gives an error message an agent can retry on.
+
+root      ::= message ("\n" message)*
+message   ::= ("ku" sp)? expr
+expr      ::= andterm (sp "jo" sp andterm)*
+andterm   ::= unit (sp "ce" sp unit)*
+unit      ::= "zo" sp expr sp "ze" | "hi" sp expr sp "ze" sp unit | clause
+clause    ::= segment (sp segment)*
+segment   ::= (flag sp)* (cmp | value (sp value)*) (sp "ke" sp expr sp "ze")?
+flag      ::= "su" | "te" | "ga" | "fo" | "ni" | "vi" | "di" | "da" | "nu" | "ku" | "mo" | "to"
+            | "ka" | "pe" | "sa" | "lo" | "na" | "pa" | "fu" | "go" | "ja" | "li" | "de" | "va" | "ru" | "la"
+cmp       ::= "gt" | "lt" | "ge" | "le" | "eq" | "ne"
+value     ::= word | number | ref | ident | quoted | json
+word      ::= [a-z]+ ("-" [a-z]+)*
+number    ::= "-"? [0-9]+ ("." [0-9]+)? ([eE] [+-]? [0-9]+)?
+ref       ::= "#" [A-Za-z0-9_.-]+
+ident     ::= [A-Za-z0-9_./:@+-]* [A-Z0-9_./:@+] [A-Za-z0-9_./:@+-]*
+quoted    ::= "\"" [^"\n]* "\""
+json      ::= object | array
+object    ::= "{" ws (string ws ":" ws jvalue (ws "," ws string ws ":" ws jvalue)*)? ws "}"
+array     ::= "[" ws (jvalue (ws "," ws jvalue)*)? ws "]"
+jvalue    ::= object | array | string | number | "true" | "false" | "null"
+string    ::= "\"" ([^"\\] | "\\" .)* "\""
+ws        ::= [ \t]*
+sp        ::= " "

@@ -89,3 +89,35 @@ block followed by a root, number or literal, so two blocks are never adjacent, a
 word is never a root. Structural words other than `ku` are not modifiers, so they end a run. `ku` is both the yes/no
 question word and the wh-determiner: a lone `ku` at the start of a sentence is the question word, anywhere else it joins
 its block (`su ku pe` = `sukupe`). Output still writes each block as one word. Spec §4.6 in both languages.
+
+## SEMA v2.0: a written form for AI agents (2026-12-13)
+
+Dominik's goal: SEMA should be a mostly deterministic, low-token language that AI agents can use to talk to each other,
+better than English and close to JSON or tool calls. He approved the proposal
+(https://claude.ai/artifact/CWaqdTKWwLxPaLgFQrrR48) with these choices:
+
+- **Two forms, one AST.** SEMA-voice (v1.6, spoken) is unchanged. SEMA-wire (`src/core/wire.js`, spec §11) writes the
+  same tree compactly: flags as separate words, defaults left out, roots as English lemmas. Voice → wire is lossless
+  except that spoken digits and spellings become digits and quoted text (`surfaceFree` in tests).
+- **English-lemma wire words**, each a single token with its leading space in o200k and cl100k (`npm run bench -- --check`).
+  Measured on the probe: SEMA-shaped wire roots cost about 14% more. Other lowercase words are open-class roots, marked
+  `open: true` in the AST so that wire `fail` (the English word) is not voice `fail` (= file).
+- **Positional subject and object.** Unflagged phrase before the verb = subject, after it = object. The verb is the word
+  after a predicate flag or comparison; without one, the clause's first unflagged word. This is the step that takes wire
+  below English (92 vs 108 tokens on the probe).
+- **Closed function-word list** instead of shape classification, so roots like `file` and `code` are possible in wire.
+- **v2.0** because wire relaxes the C…C rule and the required classifier.
+
+Also in v2.0, for both forms: negative numbers and exponents (`negat` when spoken), comparison roots
+(`mazor subor mazeg meneg bilanc dispar` = gt lt ge le eq ne; always verbs in wire), references `#12`, embedded JSON
+values (head only, like literals), and the linear scope rule (spec §5). The lexicon is now 292 concept roots.
+
+Choices made while building it:
+- After `ce`/`jo` a value continues the phrase and a flag starts a clause (the voice rule). The wire serializer therefore
+  writes a flag (`va`, or keeps `su`) at the start of a clause that follows `ce`/`jo`.
+- A positional phrase that would begin with `ku` keeps its case marker, so it is not read as the yes/no question word.
+- The agent frame (`src/agent/frame.js`) is a separate, sparse frame; the v1.6 execution frame is unchanged for spec
+  compatibility. `{"task": 42}` stands for the compound `task 42`.
+- `npm run bench` uses js-tiktoken, the first dev dependency. The page and the tests still need no install.
+- Not done yet: an LLM eval (an agent writes wire from the primer, another acts on it) and Claude token counts. Both need
+  an Anthropic API key in the environment; `npm run bench` adds Claude counts when `ANTHROPIC_API_KEY` is set.
