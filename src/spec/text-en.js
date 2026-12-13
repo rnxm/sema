@@ -13,6 +13,7 @@ export const SPEC_EN = {
   <li><b>Scope: everyday speech.</b> SEMA is no longer limited to machine control. It also covers everyday conversation (people, food, home, feelings, time, ideas). The grammar is unchanged; only the lexicon grew.</li>
   <li><b>Lexicon: {{rootCount}} concept roots</b> (v1.5: 60), plus 3 deictics and 11 digit roots. The cap stays at 300 concept roots.</li>
   <li><b>Free modifier order inside a block.</b> <code>tesada</code> = <code>tedasa</code>, <code>devaparu</code> = <code>rupadeva</code>. The canonical order is still used for output (§4.5).</li>
+  <li><b>Modifiers may be written apart.</b> <code>te da sa konekt</code> = <code>tedasa konekt</code>. A run of separate CV syllables is one block (§4.6).</li>
   <li><b>Pronunciation of a.</b> <i>a</i> is always the same open /a/, in every position and in every word (§2).</li>
   <li><b>Stress.</b> v1.5 wrote <i>kon-FIRM</i>; by its own rule stress is on the first syllable: <i>KON-firm</i>.</li>
   <li><b>JSON frame extensions</b> for repeated cases, joined clauses, conditionals and nested <code>of</code>/<code>which</code> (§6).</li>
@@ -50,7 +51,7 @@ export const SPEC_EN = {
 <ul>
   <li><b>Stress</b> is morphological: blocks (<code>va</code>, <code>tedaka</code>) and structural words (<code>ke</code>, <code>ze</code>, <code>ce</code>, <code>jo</code>) are unstressed; primary stress falls on the first syllable of every root and digit root (<i>START</i>, <i>MA-kin</i>, <i>KON-firm</i>, <i>PRIM</i>).</li>
   <li><b>Case</b>: SEMA text is lowercase. Capitals and punctuation other than the final period appear only inside quoted literals (<code>"config.yaml"</code>).</li>
-  <li><b>Word boundary</b>: one space between tokens. In speech, a short pause.</li>
+  <li><b>Word boundary</b>: one space between tokens. In speech, a short pause. The modifiers of a block may also be separated by spaces (§4.6).</li>
   <li><b>Sentence end</b>: a standalone period, separated by a space.</li>
 </ul>
 <h4>Acoustic spacing</h4>
@@ -96,6 +97,14 @@ export const SPEC_EN = {
   <li>Each slot holds at most one modifier (<code>papava</code> is an error) and a block cannot mix kinds (<code>suva</code> is an error).</li>
   <li>Output (writing back, translation, readback) always uses the canonical order shown in 4.1–4.3.</li>
   <li>{{blockCount}}</li>
+</ul>
+<h4>4.6 Writing modifiers apart (new in v1.6)</h4>
+<ul>
+  <li>A block may be written as one word or as separate syllables: <code>te da sa konekt</code>, <code>teda sa konekt</code> and <code>tedasa konekt</code> are the same phrase. Order is still free: <code>de va ru test</code> = <code>rudeva test</code>.</li>
+  <li>Rule: <b>every run of neighbouring CV words is one block.</b> This is unambiguous because a block is always followed by a root, number or literal, so two blocks never stand side by side. Roots end in a consonant, so a CV word is never a root.</li>
+  <li>The structural words <code>ke hi zo ze ce jo we</code> are never modifiers, so they always end a run.</li>
+  <li><code>ku</code> is both. <b>A lone <code>ku</code> at the start of a sentence is the question word</b>; anywhere else it is the wh-determiner of the block it stands in. <code>ku su da pe …</code> asks a yes/no question; for "which person" at the start, write <code>su ku pe …</code> or <code>sukupe …</code>.</li>
+  <li>Output always writes each block as one word (<code>te da sa</code> → <code>tedasa</code>).</li>
 </ul>`,
     },
     {
@@ -206,7 +215,7 @@ Root       ::= C (C | V)+ C
 IntNumber  ::= Digit+ | DigitRoot+
 Number     ::= Digit+ ["." Digit+] | DigitRoot+ ["dec" DigitRoot+]
 Literal    ::= '"' char* '"' | "we" token* "ze"</pre>
-<p>"any order of {…}" means each listed item at most once (bracketed ones optional, the others required), in any sequence. The canonical sequence is the one listed.</p>
+<p>"any order of {…}" means each listed item at most once (bracketed ones optional, the others required), in any sequence. The canonical sequence is the one listed. A block may be written as one word or as separate CV syllables; neighbouring CV words always form one block (§4.6).</p>
 <h4>Context rules</h4>
 <ol>
   <li>A clause has exactly one predicate block.</li>

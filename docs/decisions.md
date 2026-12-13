@@ -80,3 +80,12 @@ the engine: JSON `aspect`/`mood` are `null | progressive | perfect` and `null | 
 outside the spec (token counts, latency, the 418/410,078/91.3%/62.5% confusion figures, which assumed fixed modifier order)
 are not part of v1.6; the confusion figures must be measured again. Tables in the spec are generated from `src/data`,
 so they never disagree with the parser.
+
+## Modifiers may be written apart (2026-12-13)
+
+Dominik asked why flags could not be separated, e.g. `te da sa konekt` for `tedasa konekt`. They now can. Rule: every
+run of neighbouring CV words is one block (`lexer.js`, `joinSplitBlocks`). It is unambiguous because a phrase is always a
+block followed by a root, number or literal, so two blocks are never adjacent, and roots end in a consonant, so a CV
+word is never a root. Structural words other than `ku` are not modifiers, so they end a run. `ku` is both the yes/no
+question word and the wh-determiner: a lone `ku` at the start of a sentence is the question word, anywhere else it joins
+its block (`su ku pe` = `sukupe`). Output still writes each block as one word. Spec §4.6 in both languages.

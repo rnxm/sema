@@ -95,5 +95,28 @@ export function lex(text) {
     if (c.raw.length >= 3 && ROOT_RE.test(c.raw)) { tokens.push({ type: 'ROOT', value: c.raw, start: c.start, end: c.end }); continue; }
     throw new SemaError(`"${c.raw}" is neither a block (CV CV…), a root (C…C, 3+ letters), a number nor a literal`, at);
   }
-  return tokens;
+  return joinSplitBlocks(tokens);
+}
+
+/**
+ * Modifiers may be written apart (decision 2026-12-13): `te da sa konekt` = `tedasa konekt`.
+ * A phrase is always Block then a value, so two blocks are never adjacent: every run of
+ * neighbouring BLK tokens is one block. The only CV word that is both a structural word and
+ * a modifier is `ku`. A lone `ku` at the start of a sentence is the yes/no question word;
+ * anywhere else it can only be the wh-determiner, so it joins the block it stands in.
+ */
+function joinSplitBlocks(tokens) {
+  const out = [];
+  for (let k = 0; k < tokens.length; k++) {
+    let t = tokens[k];
+    const prev = out[out.length - 1];
+    const sentenceStart = !prev || prev.type === 'DOT';
+    if (t.type === 'STRUCT' && t.value === 'ku' && !sentenceStart) t = { ...t, type: 'BLK' };
+    if (t.type === 'BLK' && prev && prev.type === 'BLK') {
+      out[out.length - 1] = { ...prev, value: prev.value + t.value, end: t.end, split: true };
+    } else {
+      out.push(t);
+    }
+  }
+  return out;
 }

@@ -24,6 +24,7 @@
 import { SemaError } from './errors.js';
 import { lex } from './lexer.js';
 import { classifyBlock } from './blocks.js';
+import { CLASSIFIERS } from '../data/modifiers.js';
 import { DEICTICS, LEXICON } from '../data/lexicon.js';
 
 const CLS_OF = new Map(LEXICON.map((e) => [e.root, e.cls]));
@@ -52,7 +53,11 @@ class Parser {
     const cls = CLS_OF.get(r) ?? 'ka';
     let hint;
     if (next && next.type === 'BLK' && next.value.startsWith('di')) {
-      hint = `The block comes first: "${next.value} ${r}", then the thing it owns, e.g. "${next.value} ${r} suka makin" ("my machine").`;
+      // Loose syllables may have joined the following block ("dipe ruva" -> "diperuva"): keep only up to the classifier.
+      const syls = next.value.match(/../g);
+      const end = syls.findIndex((x) => x in CLASSIFIERS);
+      const blk = end === -1 ? next.value : syls.slice(0, end + 1).join('');
+      hint = `The block comes first: "${blk} ${r}", then the thing it owns, e.g. "${blk} ${r} suka makin" ("my machine").`;
     } else if (DEICTICS.has(r)) {
       hint = `Write "su${cls} ${r}" for the subject or "te${cls} ${r}" for the object.`;
     } else {
@@ -168,7 +173,11 @@ class Parser {
     try {
       block = classifyBlock(tok.value);
     } catch (e) {
-      this.fail(e.message, tok);
+      const prev = this.tokens[this.i - 2];
+      const hint = prev && prev.type === 'STRUCT' && prev.value === 'ku' && /is not a valid block/.test(e.message)
+        ? `A lone "ku" at the start of a sentence asks a yes/no question. For "which", put it after the case marker: "su ku ${tok.value.slice(-2)}" or "suku${tok.value.slice(-2)}".`
+        : tok.split ? `Modifiers written apart form one block: "${this.text.slice(tok.start, tok.end)}" = "${tok.value}".` : null;
+      this.fail(e.message, tok, hint);
     }
     const coord = this.parseCoord(tok);
     let sub = null;

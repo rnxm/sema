@@ -12,6 +12,7 @@ export const SPEC_HU = {
   <li><b>Hatókör: hétköznapi beszéd.</b> A SEMA már nem csak gépvezérlésre szolgál, hanem hétköznapi beszédre is (emberek, étel, otthon, érzések, idő, gondolatok). A nyelvtan nem változott, csak a szókincs bővült.</li>
   <li><b>Szókincs: {{rootCount}} fogalmi gyök</b> (v1.5: 60), plusz 3 mutató-gyök és 11 számjegy-gyök. A felső korlát továbbra is 300 fogalmi gyök.</li>
   <li><b>Szabad jelzősorrend a blokkon belül.</b> <code>tesada</code> = <code>tedasa</code>, <code>devaparu</code> = <code>rupadeva</code>. Kiírásnál továbbra is a kánoni sorrend érvényes (4.5).</li>
+  <li><b>A jelzők külön is írhatók.</b> <code>te da sa konekt</code> = <code>tedasa konekt</code>. Egymást követő különálló CV szótagok egy blokkot alkotnak (4.6).</li>
   <li><b>Az a kiejtése.</b> Az <i>a</i> mindig ugyanaz a nyílt /a/ hang, minden helyzetben és minden szóban (2. fejezet).</li>
   <li><b>Hangsúly.</b> A v1.5 <i>kon-FIRM</i> alakot írt; a saját szabálya szerint a hangsúly az első szótagon van: <i>KON-firm</i>.</li>
   <li><b>JSON-keret bővítései</b> ismétlődő esetekhez, összekapcsolt tagmondatokhoz, feltételekhez és beágyazott <code>of</code>/<code>which</code> mezőkhöz (6. fejezet).</li>
@@ -49,7 +50,7 @@ export const SPEC_HU = {
 <ul>
   <li><b>Hangsúly</b>: a blokkok (<code>va</code>, <code>tedaka</code>) és a szerkezeti szavak (<code>ke</code>, <code>ze</code>, <code>ce</code>, <code>jo</code>) hangsúlytalanok; a főhangsúly minden gyök és számjegy-gyök első szótagjára esik (<i>START</i>, <i>MA-kin</i>, <i>KON-firm</i>, <i>PRIM</i>).</li>
   <li><b>Kisbetű</b>: a SEMA szöveg kisbetűs. Nagybetű és a záró ponton kívüli írásjel csak idézőjeles literálban állhat (<code>"config.yaml"</code>).</li>
-  <li><b>Szóhatár</b>: a tokeneket egy szóköz választja el; beszédben rövid szünet.</li>
+  <li><b>Szóhatár</b>: a tokeneket egy szóköz választja el; beszédben rövid szünet. Egy blokk jelzői szóközzel is elválaszthatók (4.6).</li>
   <li><b>Mondatvég</b>: szóközzel elválasztott, önálló pont.</li>
 </ul>
 <h4>Akusztikai távolság</h4>
@@ -95,6 +96,14 @@ export const SPEC_HU = {
   <li>Minden helyiérték legfeljebb egyszer tölthető ki (a <code>papava</code> hibás), és egy blokk nem keverheti a fajtákat (a <code>suva</code> hibás).</li>
   <li>Kiírásnál (visszaírás, fordítás, visszaolvasás) mindig a 4.1–4.3-ban látható kánoni sorrend szerepel.</li>
   <li>{{blockCount}}</li>
+</ul>
+<h4>4.6 Különírt jelzők (új a v1.6-ban)</h4>
+<ul>
+  <li>Egy blokk írható egy szóként vagy külön szótagokként: a <code>te da sa konekt</code>, a <code>teda sa konekt</code> és a <code>tedasa konekt</code> ugyanaz a frázis. A sorrend továbbra is szabad: <code>de va ru test</code> = <code>rudeva test</code>.</li>
+  <li>Szabály: <b>egymás melletti CV szavak sorozata mindig egy blokk.</b> Ez egyértelmű, mert blokk után mindig gyök, szám vagy literál áll, így két blokk sosem kerül egymás mellé. A gyökök mássalhangzóra végződnek, ezért egy CV szó sosem gyök.</li>
+  <li>A <code>ke hi zo ze ce jo we</code> szerkezeti szavak sosem jelzők, ezért mindig lezárják a sorozatot.</li>
+  <li>A <code>ku</code> mindkettő lehet. <b>Mondat elején álló önálló <code>ku</code> mindig a kérdőszó</b>; máshol annak a blokknak a kérdő határozottsága, amelyben áll. A <code>ku su da pe …</code> eldöntendő kérdés; „melyik személy” jelentéshez mondat elején <code>su ku pe …</code> vagy <code>sukupe …</code> írandó.</li>
+  <li>Kiírásnál minden blokk egy szóként jelenik meg (<code>te da sa</code> → <code>tedasa</code>).</li>
 </ul>`,
     },
     {
@@ -205,7 +214,7 @@ Gyok            ::= C (C | V)+ C
 EgeszSzam       ::= Szamjegy+ | SzamjegyGyok+
 Szam            ::= Szamjegy+ ["." Szamjegy+] | SzamjegyGyok+ ["dec" SzamjegyGyok+]
 Literal         ::= '"' karakter* '"' | "we" token* "ze"</pre>
-<p>A „tetszőleges sorrendben {…}” azt jelenti, hogy minden felsorolt elem legfeljebb egyszer szerepel (a szögletes zárójelesek elhagyhatók, a többi kötelező), bármilyen sorrendben. A kánoni sorrend a felsorolt.</p>
+<p>A „tetszőleges sorrendben {…}” azt jelenti, hogy minden felsorolt elem legfeljebb egyszer szerepel (a szögletes zárójelesek elhagyhatók, a többi kötelező), bármilyen sorrendben. A kánoni sorrend a felsorolt. Egy blokk írható egy szóként vagy külön CV szótagokként; egymás melletti CV szavak mindig egy blokkot alkotnak (4.6).</p>
 <h4>Környezetfüggő szabályok</h4>
 <ol>
   <li>Egy tagmondatban pontosan egy állítmányblokk van.</li>
