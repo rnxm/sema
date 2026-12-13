@@ -93,7 +93,7 @@ export function renderAstSvg(ast, lang = 'en') {
       walk(c);
     }
     const g = s('g', { class: `node ${n.kind}`, transform: `translate(${n.x - n.w / 2},${n.y})` });
-    g.append(s('rect', { width: n.w, height: 34, rx: 8 }));
+    g.append(s('rect', { width: n.w, height: 34, rx: 3 }));
     g.append(s('text', { x: n.w / 2, y: n.sub ? 14 : 21, class: 'label' }, n.label));
     if (n.sub) g.append(s('text', { x: n.w / 2, y: 27, class: 'sub' }, n.sub));
     nodes.append(g);
