@@ -20,6 +20,7 @@ export function blockGloss(b) {
 
 function partGloss(p, asVerb) {
   if (p.kind === 'lit') return { sema: p.spoken ? `we ${p.value} ze` : `"${p.value}"`, kind: 'value', en: `"${p.value}"`, hu: `"${p.value}"` };
+  if (p.kind === 'json' || p.kind === 'ref') return { sema: p.value, kind: 'value', en: p.value, hu: p.value };
   if (p.kind === 'num') return { sema: p.spoken ? digitsToSpoken(p.value) : p.value, kind: 'value', en: p.value, hu: p.value.replace('.', ',') };
   const e = lookupRoot(p.value);
   if (!e) return { sema: p.value, kind: 'root', en: `‹${p.value}›`, hu: `‹${p.value}›`, unknown: true };

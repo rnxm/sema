@@ -1,0 +1,73 @@
+// Benchmark corpus (v2.0): typical agent-to-agent messages, each written three ways.
+//   en    terse English, as a careful agent would write it (real LLM English is usually longer)
+//   json  minified JSON in tool-call style, with the keys an agent would pick
+//   wire  SEMA-wire (spec §11)
+// tests/bench.test.js checks that every wire message parses. `npm run bench` counts tokens.
+
+export const CORPUS = [
+  // ── requests ──
+  { en: 'Start the server.', json: '{"act":"start","obj":"server"}', wire: 'de start server' },
+  { en: 'Stop all tasks.', json: '{"act":"stop","obj":"task","scope":"all"}', wire: 'de stop to task' },
+  { en: 'Run the tests in the api repo and report the failures.', json: '{"act":"run","obj":"tests","repo":"api","then":{"act":"report","obj":"failures"}}', wire: 'de test ni api repo ce de report failure' },
+  { en: 'Retry task 42 in 5 minutes.', json: '{"act":"retry","task":42,"delay_min":5}', wire: 'de repeat task 42 ni 5 minute' },
+  { en: 'Do not delete any files.', json: '{"forbid":{"act":"delete","obj":"file","scope":"any"}}', wire: 'ru de delete nu file' },
+  { en: 'Copy app.py to the staging server.', json: '{"act":"copy","file":"app.py","to":"staging"}', wire: 'de copy app.py ga staging server' },
+  { en: 'Set the temperature to -5 in room 3.', json: '{"act":"set","param":"temp","value":-5,"room":3}', wire: 'de set temperature ga -5 ni room 3' },
+  { en: 'Send the report to Anna.', json: '{"act":"send","obj":"report","to":"Anna"}', wire: 'de send report ga Anna' },
+  { en: 'Search the web for the copper price and return the top 3 results.', json: '{"act":"search","src":"web","query":"copper price","then":{"act":"return","n":3}}', wire: 'de search copper price ni web ce de return 3 result' },
+  { en: 'Summarize document #7 in 100 words.', json: '{"act":"summarize","doc":7,"max_words":100}', wire: 'de summarize document #7 vi 100 word' },
+  { en: 'Translate the message into Hungarian.', json: '{"act":"translate","obj":"message","lang":"hu"}', wire: 'de translate message ga hungarian' },
+  { en: 'Install the update on all machines tonight.', json: '{"act":"install","obj":"update","target":"all_machines","when":"tonight"}', wire: 'de install update ga to machine ni night' },
+  { en: 'Fetch the user record with id 991.', json: '{"act":"fetch","obj":"user","id":991}', wire: 'de load user 991' },
+  { en: 'Compare the two reports and list the differences.', json: '{"act":"compare","obj":"reports","n":2,"then":{"act":"list","obj":"differences"}}', wire: 'de compare 2 report ce de list difference' },
+  { en: 'Wait 30 seconds, then check the queue again.', json: '{"act":"wait","sec":30,"then":{"act":"check","obj":"queue"}}', wire: 'de wait ni 30 second ce de test queue' },
+  { en: 'Call the weather API for Budapest.', json: '{"act":"call","api":"weather","city":"Budapest"}', wire: 'de call weather api ni Budapest' },
+  { en: 'Write a unit test for the parser.', json: '{"act":"write","obj":"unit_test","target":"parser"}', wire: 'de write nu test ga parser' },
+  { en: 'Merge pull request 12 after the checks pass.', json: '{"act":"merge","pr":12,"after":"checks_pass"}', wire: 'hi check pa pass ze de merge pull request 12' },
+  { en: 'Restart the database and clear the cache.', json: '[{"act":"restart","obj":"database"},{"act":"clear","obj":"cache"}]', wire: 'de restart database ce de clear memory' },
+  { en: 'Cancel order 5521.', json: '{"act":"cancel","order":5521}', wire: 'de cancel order 5521' },
+  // ── status and results ──
+  { en: 'Task 42 failed: file config.yaml was not found.', json: '{"task":42,"status":"failed","error":"file_not_found","file":"config.yaml"}', wire: 'task 42 pa fail ke ru pa find file config.yaml ze' },
+  { en: 'Confirmed, task 42 is done.', json: '{"ack":true,"task":42,"status":"done"}', wire: 'confirm ce su task 42 va be la done' },
+  { en: 'I finished the report and sent it to Anna.', json: '{"done":[{"act":"finish","obj":"report"},{"act":"send","obj":"report","to":"Anna"}]}', wire: 'pa finish report ce pa send it ga Anna' },
+  { en: 'The build passed in 42 seconds.', json: '{"build":"passed","duration_s":42}', wire: 'build pa pass ni 42 second' },
+  { en: 'The server is down since 03:00.', json: '{"server":"down","since":"03:00"}', wire: 'server va be la down fo 03:00' },
+  { en: 'I found 3 matching files.', json: '{"found":3,"type":"file","match":true}', wire: 'pa find 3 matching file' },
+  { en: 'The price of copper is 9120 USD per ton.', json: '{"item":"copper","price":9120,"currency":"USD","unit":"ton"}', wire: 'di copper su price va be 9120 USD ni ton' },
+  { en: 'Deployment of version 2.3.1 is complete.', json: '{"deploy":"2.3.1","status":"complete"}', wire: 'install 2.3.1 va be la complete' },
+  { en: 'I am still processing the dataset.', json: '{"status":"in_progress","obj":"dataset"}', wire: 'go process dataset' },
+  { en: 'Two of the five tests failed.', json: '{"tests":5,"failed":2}', wire: '2 fo 5 test pa fail' },
+  { en: 'The file was saved to /tmp/out.csv.', json: '{"saved":"/tmp/out.csv"}', wire: 'file pa record ga /tmp/out.csv' },
+  { en: 'Memory usage is at 83 percent.', json: '{"metric":"memory","value":83,"unit":"%"}', wire: 'memory use va be 83 percent' },
+  { en: 'The order was shipped yesterday.', json: '{"order":"shipped","when":"yesterday"}', wire: 'order pa ship ni past day' },
+  { en: 'No errors were found.', json: '{"errors":0}', wire: 'pa find 0 error' },
+  { en: 'The API returned status 503.', json: '{"api_status":503}', wire: 'api pa return status 503' },
+  // ── questions ──
+  { en: 'Who wrote app.py?', json: '{"ask":"author","file":"app.py"}', wire: 'su ku pe be pa write app.py' },
+  { en: 'Is the connection working?', json: '{"ask":"status","obj":"connection"}', wire: 'ku connect go work' },
+  { en: 'Can you access the database?', json: '{"ask":"can_access","obj":"database"}', wire: 'ku you li access database' },
+  { en: 'Which file should I load?', json: '{"ask":"which","obj":"file","for":"load"}', wire: 'me de load te ku file' },
+  { en: 'Did the backup finish?', json: '{"ask":"done","obj":"backup"}', wire: 'ku backup pa finish' },
+  { en: 'How many users signed up today?', json: '{"ask":"count","obj":"signups","when":"today"}', wire: 'te ku mo user pa join ni now day' },
+  { en: 'Is the price above 100?', json: '{"ask":"compare","obj":"price","op":">","value":100}', wire: 'ku price gt 100' },
+  { en: 'Where is the log file?', json: '{"ask":"location","obj":"log_file"}', wire: 'log file va be ni ku lo place' },
+  // ── conditions and rules ──
+  { en: 'If CPU load is above 90%, stop all jobs.', json: '{"if":{"metric":"cpu","op":">","value":90},"then":{"act":"stop","obj":"job","scope":"all"}}', wire: 'hi cpu load gt 90 ze de stop to task' },
+  { en: 'If the test fails, send a message to Anna.', json: '{"if":{"test":"failed"},"then":{"act":"send","obj":"message","to":"Anna"}}', wire: 'hi test va fail ze de send nu message ga Anna' },
+  { en: 'If the balance is below 0, block the account.', json: '{"if":{"field":"balance","op":"<","value":0},"then":{"act":"block","obj":"account"}}', wire: 'hi balance lt 0 ze de block account' },
+  { en: 'If the file is larger than 10 MB, compress it.', json: '{"if":{"file_size_mb":{">":10}},"then":{"act":"compress","obj":"file"}}', wire: 'hi file size gt 10 MB ze de compress it' },
+  { en: 'Retry at most 3 times.', json: '{"retry":{"max":3}}', wire: 'de repeat max 3 time' },
+  { en: 'Only use the read-only key.', json: '{"constraint":{"key":"read_only"}}', wire: 'de use only read key' },
+  { en: 'Never send data outside the EU.', json: '{"forbid":{"act":"send","obj":"data","dest":"outside_EU"}}', wire: 'ru de send nu data ga outside EU' },
+  // ── negotiation and coordination ──
+  { en: 'I propose that you handle the frontend and I handle the backend.', json: '{"propose":[{"agent":"you","task":"frontend"},{"agent":"me","task":"backend"}]}', wire: 'propose ke you va handle frontend ce su me va handle backend ze' },
+  { en: 'Accepted.', json: '{"ack":true}', wire: 'confirm' },
+  { en: 'Rejected: the budget is too low.', json: '{"ack":false,"reason":"budget_too_low"}', wire: 'reject ke budget va be la too small ze' },
+  { en: 'Please wait, I am busy.', json: '{"status":"busy","ask":"wait"}', wire: 'de wait ce su me va be la busy' },
+  { en: 'Reply to message #12: done.', json: '{"re":12,"status":"done"}', wire: 'answer ke pa finish ze ga #12' },
+  { en: 'Use these settings: {"retries": 3, "timeout": 30}.', json: '{"settings":{"retries":3,"timeout":30}}', wire: 'de use setting {"retries":3,"timeout":30}' },
+  { en: 'Hand the task over to the review agent.', json: '{"act":"handoff","task":"current","to":"review_agent"}', wire: 'de give task ga review agent' },
+  { en: 'I need the API key to continue.', json: '{"need":"api_key","blocking":true}', wire: 'want api key ce ru li continue' },
+  { en: 'Let me know when the job finishes.', json: '{"notify_on":"job_finished"}', wire: 'hi task va finish ze de tell me' },
+  { en: 'Thanks, that is all.', json: '{"ack":true,"end":true}', wire: 'thank ce va finish' },
+];

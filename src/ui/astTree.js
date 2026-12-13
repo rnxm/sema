@@ -7,6 +7,7 @@ import { blockGloss } from '../translate/interlinear.js';
 /** Display node: { label, sub, kind, children } */
 function leaf(p, lang) {
   if (p.kind === 'lit') return { label: p.spoken ? `we ${p.value} ze` : `"${p.value}"`, sub: 'literal', kind: 'value', children: [] };
+  if (p.kind === 'json' || p.kind === 'ref') return { label: p.value, sub: p.kind === 'ref' ? 'reference' : 'JSON', kind: 'value', children: [] };
   if (p.kind === 'num') return { label: p.spoken ? digitsToSpoken(p.value) : p.value, sub: p.spoken ? `= ${p.value}` : 'number', kind: 'value', children: [] };
   const e = lookupRoot(p.value);
   return { label: p.value, sub: e ? (lang === 'hu' ? e.hu.n : e.en.n) : 'unknown root', kind: 'root', children: [] };

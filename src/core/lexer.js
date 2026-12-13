@@ -1,17 +1,50 @@
 // Module 1 (spec §10.2): lex(text) -> Token[]
 //
 // Token = { type, value, start, end, spoken? }
-//   type: 'BLK' | 'ROOT' | 'NUM' | 'LIT' | 'STRUCT' | 'DOT'
-//   NUM.value is always canonical digits ("21.5"); spoken: true if it came from digit roots.
+//   type: 'BLK' | 'ROOT' | 'NUM' | 'LIT' | 'JSON' | 'REF' | 'STRUCT' | 'DOT'
+//   NUM.value is always canonical digits ("21.5", "-5", "1.5e3"); spoken: true if it came from digit roots.
+//   JSON.value is the embedded value re-serialized compactly; REF.value is "#12" (v2.0).
 //   LIT.value is the string content; spoken: true if it came from `we ... ze`.
 
 import { SemaError } from './errors.js';
 import { STRUCTURAL } from '../data/modifiers.js';
-import { DIGIT_ROOTS, DECIMAL_ROOT, isDigitRoot } from '../data/digits.js';
+import { DIGIT_ROOTS, DECIMAL_ROOT, MINUS_ROOT, isDigitRoot } from '../data/digits.js';
 
 export const BLOCK_RE = /^([bcdfghjklmnprstvwz][aeiou])+$/;
 export const ROOT_RE = /^[bcdfghjklmnprstvwz][a-z]*[bcdfghjklmnprstvwz]$/;
-export const NUM_RE = /^\d+(\.\d+)?$/;
+// v2.0: signed numbers and exponents (spec §5).
+export const NUM_RE = /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/;
+const SPOKEN_NUM_RE = /^-?\d+(\.\d+)?$/;
+/** A reference to an earlier message or entity: #12, #run-7 (v2.0). */
+export const REF_RE = /^#[A-Za-z0-9_.-]+$/;
+
+/**
+ * Index just past the JSON value that opens at text[i] ('{' or '['), or -1 if it never closes.
+ * Brackets inside JSON strings are skipped. Validity is checked by the caller with JSON.parse.
+ */
+export function scanJson(text, i) {
+  let depth = 0;
+  for (let j = i; j < text.length; j++) {
+    const ch = text[j];
+    if (ch === '"') {
+      j++;
+      while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+      continue;
+    }
+    if (ch === '{' || ch === '[') depth++;
+    else if (ch === '}' || ch === ']') { depth--; if (depth === 0) return j + 1; }
+  }
+  return -1;
+}
+
+/** Embedded JSON chunk -> compact canonical text, or a SemaError. */
+export function canonicalJson(raw, at) {
+  try {
+    return JSON.stringify(JSON.parse(raw));
+  } catch {
+    throw new SemaError(`Embedded JSON value is not valid JSON: ${raw.length > 40 ? raw.slice(0, 40) + '…' : raw}`, at);
+  }
+}
 const FORBIDDEN_RE = /[qxy]/;
 
 /** Split raw text into word-ish chunks with offsets. Quoted strings stay whole. */
@@ -21,6 +54,13 @@ function chunk(text) {
   while (i < text.length) {
     const ch = text[i];
     if (/\s/.test(ch)) { i++; continue; }
+    if (ch === '{' || ch === '[') {
+      const close = scanJson(text, i);
+      if (close === -1) throw new SemaError('Unterminated embedded JSON value', { start: i, end: text.length, stage: 'lex' });
+      out.push({ raw: text.slice(i, close), start: i, end: close, json: true });
+      i = close;
+      continue;
+    }
     if (ch === '"') {
       const close = text.indexOf('"', i + 1);
       if (close === -1) throw new SemaError('Unterminated quoted literal', { start: i, end: text.length, stage: 'lex' });
@@ -51,6 +91,8 @@ export function lex(text) {
     const c = chunks[k];
     const at = { start: c.start, end: c.end, stage: 'lex' };
 
+    if (c.json) { tokens.push({ type: 'JSON', value: canonicalJson(c.raw, at), start: c.start, end: c.end }); continue; }
+    if (REF_RE.test(c.raw)) { tokens.push({ type: 'REF', value: c.raw, start: c.start, end: c.end }); continue; }
     if (c.quoted) { tokens.push({ type: 'LIT', value: c.raw.slice(1, -1), start: c.start, end: c.end }); continue; }
     if (c.raw === '.') { tokens.push({ type: 'DOT', value: '.', start: c.start, end: c.end }); continue; }
     if (NUM_RE.test(c.raw)) { tokens.push({ type: 'NUM', value: c.raw, start: c.start, end: c.end }); continue; }
@@ -79,11 +121,12 @@ export function lex(text) {
       let m = k;
       let value = '';
       while (m < chunks.length && isDigitRoot(chunks[m].raw)) {
-        value += chunks[m].raw === DECIMAL_ROOT ? '.' : DIGIT_ROOTS[chunks[m].raw];
+        const w = chunks[m].raw;
+        value += w === DECIMAL_ROOT ? '.' : w === MINUS_ROOT ? '-' : DIGIT_ROOTS[w];
         m++;
       }
-      if (!NUM_RE.test(value)) {
-        throw new SemaError(`Malformed spoken number (use "${DECIMAL_ROOT}" at most once, between digits)`, { start: c.start, end: chunks[m - 1].end, stage: 'lex' });
+      if (!SPOKEN_NUM_RE.test(value)) {
+        throw new SemaError(`Malformed spoken number (use "${MINUS_ROOT}" only first and "${DECIMAL_ROOT}" at most once, between digits)`, { start: c.start, end: chunks[m - 1].end, stage: 'lex' });
       }
       tokens.push({ type: 'NUM', value, spoken: true, start: c.start, end: chunks[m - 1].end });
       k = m - 1;

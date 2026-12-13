@@ -8,7 +8,7 @@ import { parse } from './parser.js';
 function part(p) {
   if (p.kind === 'lit') return p.spoken ? `we ${p.value} ze` : `"${p.value}"`;
   if (p.kind === 'num') return p.spoken ? digitsToSpoken(p.value) : p.value;
-  return p.value;
+  return p.value; // root, json, ref
 }
 
 function node(n) {

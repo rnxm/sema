@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEXICON } from '../src/data/lexicon.js';
-import { DIGIT_ROOTS, DECIMAL_ROOT } from '../src/data/digits.js';
+import { DIGIT_ROOTS, DECIMAL_ROOT, MINUS_ROOT } from '../src/data/digits.js';
 import { ROOT_RE } from '../src/core/lexer.js';
 
 const roots = LEXICON.map((e) => e.root);
-const digitRoots = [...Object.keys(DIGIT_ROOTS), DECIMAL_ROOT];
+const digitRoots = [...Object.keys(DIGIT_ROOTS), DECIMAL_ROOT, MINUS_ROOT];
 
 function distance(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);

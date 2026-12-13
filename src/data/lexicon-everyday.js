@@ -211,4 +211,11 @@ export const EVERYDAY_LEXICON = [
   w('regul', 'ideas', 'sa', 'Rule / Law', 'rule|ruled|rule', 'law, order rule, policy', 'szabályozni|szabályoz|szabályozott|szabály', 'szabály, törvény'),
   w('pomoc', 'ideas', 'sa', 'Emergency', 'rescue|rescued|emergency', 'danger, urgent, sos, accident', 'menteni|ment|mentett|vészhelyzet', 'vészhelyzet, veszély, baleset, sürgős'),
   w('pacem', 'ideas', 'sa', 'Peace', 'pacify|pacified|peace', 'harmony', 'békíteni|békít|békített|béke', 'béke, béké'),
+  // ── Comparisons (v2.0). Wire form writes them as gt lt ge le eq ne; they are always predicates there. ──
+  w('mazor', 'actions', 'sa', 'Greater than', 'exceed|exceeded|greater', 'above, more than, over', 'meghaladni|meghaladja|meghaladta|nagyobb', 'meghalad, nagyobb'),
+  w('subor', 'actions', 'sa', 'Less than', 'be below|was below|less', 'below, under, less than', 'alulmaradni|alulmarad|alulmaradt|kisebb', 'kisebb, alatt'),
+  w('mazeg', 'actions', 'sa', 'At least', 'be at least|was at least|minimum', 'at least', 'legalább lenni|legalább|legalább volt|minimum', 'legalább'),
+  w('meneg', 'actions', 'sa', 'At most', 'be at most|was at most|maximum', 'at most', 'legfeljebb lenni|legfeljebb|legfeljebb volt|maximum', 'legfeljebb'),
+  w('bilanc', 'actions', 'sa', 'Equal to', 'equal|equaled|equality', 'equals', 'egyenlőnek lenni|egyenlő|egyenlő volt|egyenlőség', 'egyenlő'),
+  w('dispar', 'actions', 'sa', 'Not equal to', 'differ from|differed from|inequality', 'not equal', 'eltérni|eltér|eltért|eltérés', 'eltér'),
 ];

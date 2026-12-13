@@ -19,7 +19,8 @@
 //   { type: 'Clause', phrases: Phrase[], implicitSubject: 'speaker' | 'addressee' | null }
 //   { type: 'Phrase', block: ParsedBlock, coord: Coord, sub: Expr | null }
 //   { type: 'Coord', items: Compound[], ops: ('ce' | 'jo')[] }
-//   { type: 'Compound', parts: { kind: 'root' | 'num' | 'lit', value: string, spoken: boolean }[] }
+//   { type: 'Compound', parts: { kind: 'root' | 'num' | 'lit' | 'json' | 'ref', value: string, spoken: boolean, open?: true }[] }
+//     open: true marks a root that is not in the lexicon (open class, v2.0).
 
 import { SemaError } from './errors.js';
 import { lex } from './lexer.js';
@@ -29,7 +30,64 @@ import { DEICTICS, LEXICON } from '../data/lexicon.js';
 
 const CLS_OF = new Map(LEXICON.map((e) => [e.root, e.cls]));
 
-const VALUE_TYPES = new Set(['ROOT', 'NUM', 'LIT']);
+export const VALUE_TYPES = new Set(['ROOT', 'NUM', 'LIT', 'JSON', 'REF']);
+/** Values that can only be the head (last element) of a compound. */
+const HEAD_ONLY = new Set(['LIT', 'JSON']);
+const PART_KIND = { ROOT: 'root', NUM: 'num', LIT: 'lit', JSON: 'json', REF: 'ref' };
+
+/** Build a compound part. Roots outside the lexicon are marked open (v2.0). */
+export function makePart(type, value, spoken = false) {
+  const part = { kind: PART_KIND[type], value, spoken };
+  if (type === 'ROOT' && !CLS_OF.has(value)) part.open = true;
+  return part;
+}
+
+/**
+ * The classifier a nominal gets when none is written (wire form, v2.0): the usual class of the
+ * last lexicon root in the compound, else "ka" (thing).
+ */
+export function defaultClass(parts) {
+  for (let k = parts.length - 1; k >= 0; k--) {
+    const p = parts[k];
+    if (p.kind === 'root' && !p.open) return CLS_OF.get(p.value);
+  }
+  return 'ka';
+}
+
+/**
+ * Context rules shared by the voice and wire parsers (spec §8 rules 1-3).
+ * @param {object[]} phrases @param {object[]} toks token per phrase @param {Function} fail (message, tok)
+ */
+export function checkClause(phrases, toks, startTok, fail) {
+  const preds = phrases.map((p, k) => [p, toks[k]]).filter(([p]) => p.block.kind === 'pred');
+  if (preds.length === 0) fail('Clause has no predicate block (…va)', startTok);
+  if (preds.length > 1) fail('Clause has more than one predicate block; join clauses with "ce" or "jo"', preds[1][1]);
+  for (const c of ['su', 'te']) {
+    const hits = phrases.map((p, k) => [p, toks[k]]).filter(([p]) => p.block.kind === 'nom' && p.block.case === c);
+    if (hits.length > 1) fail(`Clause has more than one "${c}" phrase`, hits[1][1]);
+  }
+  phrases.forEach((p, k) => {
+    if (p.block.kind === 'nom' && p.block.case === 'di') {
+      const next = phrases[k + 1];
+      if (!next || next.block.kind !== 'nom') {
+        fail('A "di" possessor phrase must be immediately followed by the nominal phrase it modifies', toks[k]);
+      }
+    }
+  });
+  const hasSubject = phrases.some((p) => p.block.kind === 'nom' && p.block.case === 'su');
+  return hasSubject ? null : preds[0][0].block.mood === 'de' ? 'addressee' : 'speaker';
+}
+
+/** Compound-level rules shared by both parsers: deictics stand alone, counts are integers. */
+export function checkCompound(toks, fail) {
+  if (toks.length < 2) return;
+  for (const t of toks) {
+    if (t.type === 'ROOT' && DEICTICS.has(t.value)) fail(`Deictic "${t.value}" cannot be part of a multi-root compound`, t);
+  }
+  for (const t of toks.slice(0, -1)) {
+    if (t.type === 'NUM' && !/^-?\d+$/.test(t.value)) fail(`Count "${t.value}" before a head must be an integer`, t);
+  }
+}
 
 class Parser {
   constructor(tokens, text) {
@@ -146,24 +204,7 @@ class Parser {
       phrases.push(this.parsePhrase());
     }
 
-    const preds = phrases.map((p, k) => [p, phraseToks[k]]).filter(([p]) => p.block.kind === 'pred');
-    if (preds.length === 0) this.fail('Clause has no predicate block (…va)', startTok);
-    if (preds.length > 1) this.fail('Clause has more than one predicate block; join clauses with "ce" or "jo"', preds[1][1]);
-    for (const c of ['su', 'te']) {
-      const hits = phrases.map((p, k) => [p, phraseToks[k]]).filter(([p]) => p.block.kind === 'nom' && p.block.case === c);
-      if (hits.length > 1) this.fail(`Clause has more than one "${c}" phrase`, hits[1][1]);
-    }
-    phrases.forEach((p, k) => {
-      if (p.block.kind === 'nom' && p.block.case === 'di') {
-        const next = phrases[k + 1];
-        if (!next || next.block.kind !== 'nom') {
-          this.fail('A "di" possessor phrase must be immediately followed by the nominal phrase it modifies', phraseToks[k]);
-        }
-      }
-    });
-
-    const hasSubject = phrases.some((p) => p.block.kind === 'nom' && p.block.case === 'su');
-    const implicitSubject = hasSubject ? null : preds[0][0].block.mood === 'de' ? 'addressee' : 'speaker';
+    const implicitSubject = checkClause(phrases, phraseToks, startTok, (m, t) => this.fail(m, t));
     return { type: 'Clause', phrases, implicitSubject };
   }
 
@@ -204,20 +245,12 @@ class Parser {
     const toks = [];
     while (this.peek() && VALUE_TYPES.has(this.peek().type)) {
       toks.push(this.tokens[this.i++]);
-      if (toks[toks.length - 1].type === 'LIT') break; // a literal can only be the head
+      if (HEAD_ONLY.has(toks[toks.length - 1].type)) break; // a literal or JSON value can only be the head
     }
     if (toks.length === 0) this.fail(`Block "${blockTok.value}" must be followed by a root, number or literal; found ${this.describe(this.peek())}`, this.peek() ?? blockTok);
     if (this.peek() && VALUE_TYPES.has(this.peek().type)) this.fail('A literal can only be the head (last element) of a compound', this.peek());
-
-    if (toks.length > 1) {
-      for (const t of toks) {
-        if (t.type === 'ROOT' && DEICTICS.has(t.value)) this.fail(`Deictic "${t.value}" cannot be part of a multi-root compound`, t);
-      }
-      for (const t of toks.slice(0, -1)) {
-        if (t.type === 'NUM' && t.value.includes('.')) this.fail(`Count "${t.value}" before a head must be an integer`, t);
-      }
-    }
-    const parts = toks.map((t) => ({ kind: t.type === 'ROOT' ? 'root' : t.type === 'NUM' ? 'num' : 'lit', value: t.value, spoken: !!t.spoken }));
+    checkCompound(toks, (m, t) => this.fail(m, t));
+    const parts = toks.map((t) => makePart(t.type, t.value, !!t.spoken));
     return { type: 'Compound', parts };
   }
 }

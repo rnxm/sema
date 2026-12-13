@@ -15,7 +15,8 @@ import { DETERMINERS, QUANTITIES, CLASSIFIERS, TENSES, ASPECTS, MOODS } from '..
 import { hasWh } from '../core/parser.js';
 
 function val(coord) {
-  const one = (c) => ({ parts: c.parts.map((p) => ({ kind: p.kind, value: p.value })) });
+  // JSON values and references (v2.0) render like literals.
+  const one = (c) => ({ parts: c.parts.map((p) => ({ kind: p.kind === 'json' || p.kind === 'ref' ? 'lit' : p.kind, value: p.value })) });
   if (coord.items.length === 1) return one(coord.items[0]);
   // ce binds tighter than jo
   const groups = [[coord.items[0]]];
