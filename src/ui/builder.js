@@ -339,7 +339,7 @@ function renderStrip(box) {
     h('button.ghost', { type: 'button', disabled: !st.history.length || null, onclick: () => { const prev = st.history.pop(); st.selected = null; st.cursor = null; api.setText(prev ?? ''); } }, 'Undo'),
     h('button.ghost', { type: 'button', disabled: !text.trim() || null, onclick: () => { st.selected = null; commit([], null); } }, 'Clear'),
     text.trim() ? speakButton(text, 'sema', 'SEMA', { text: 'Speak' }) : null,
-    h('span.b-trash', {}, 'Drag a tile out of the sentence to remove it'));
+    h('span.b-trash', {}, 'Drag a tile out to remove it'));
   box.append(strip, livePreview(text), tools);
 }
 
@@ -359,7 +359,7 @@ export function render() {
   if (!root || drag) return;
   clear(root);
   renderStrip(root);
-  const tabs = h('div.b-tabs', { role: 'tablist', 'aria-label': 'Tile palette' }, [['blocks', 'Blocks'], ['words', 'Words'], ['glue', 'Glue · 123']].map(([id, label]) =>
+  const tabs = h('div.b-tabs', { role: 'tablist', 'aria-label': 'Tile palette' }, [['blocks', 'Blocks'], ['words', 'Words'], ['glue', 'Other']].map(([id, label]) =>
     h('button', { type: 'button', role: 'tab', 'aria-selected': String(st.tab === id), onclick: () => { st.tab = id; render(); } }, label)));
   const panel = h('div.b-panel');
   if (st.tab === 'blocks') renderComposer(panel);

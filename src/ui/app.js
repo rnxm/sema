@@ -47,8 +47,8 @@ function renderTranslation(ast, semaText) {
   const en = translateAst(ast, 'en');
   const hu = translateAst(ast, 'hu');
   view.append(
-    h('div.lang', {}, h('h3', {}, 'English (literal)'), h('div.say', {}, h('div.sentence', {}, en), speakButton(en, 'en', 'English'))),
-    h('div.lang', {}, h('h3', {}, 'Magyar (szó szerinti)'), h('div.say', {}, h('div.sentence', {}, hu), speakButton(hu, 'hu', 'Magyar'))),
+    h('div.lang', {}, h('h3', {}, 'English'), h('div.say', {}, h('div.sentence', {}, en), speakButton(en, 'en', 'English'))),
+    h('div.lang', {}, h('h3', {}, 'Magyar'), h('div.say', {}, h('div.sentence', {}, hu), speakButton(hu, 'hu', 'Magyar'))),
     h('div.lang', {}, h('h3', {}, 'Spoken stress'), h('div.say', {}, h('div.stress', {}, stressGuide(semaText)), speakButton(semaText, 'sema', 'SEMA'))),
     h('div.lang', {}, h('h3', {}, 'Word by word'),
       h('div.gloss', {}, interlinear(ast).filter((i) => i.kind !== 'dot').map((i) =>
@@ -71,7 +71,7 @@ function renderJson(ast) {
   const view = clear($('view-json'));
   const rt = roundTrip(ast);
   view.append(
-    h('p', {}, h(`span.badge.${rt.ok ? 'ok' : 'fail'}`, {}, rt.ok ? '✓ Round-trip: parse(serialize(ast)) = ast' : '✗ Round-trip mismatch'),
+    h('p', {}, h(`span.badge.${rt.ok ? 'ok' : 'fail'}`, {}, rt.ok ? 'Round-trip OK' : 'Round-trip mismatch'),
       ' ', h('span.muted', {}, 'canonical: '), h('code', {}, rt.text)),
     h('pre.json', {}, JSON.stringify(toJson(ast), null, 2)),
   );
@@ -102,7 +102,7 @@ function renderGenerated(res) {
   state.generated = res.sema || null;
   if (!res.sema) return;
   box.append(...[
-    h('label', {}, 'SEMA (machine translation, best effort)'),
+    h('label', {}, 'SEMA'),
     h('div.sema-out', {}, res.sema),
     h('div.row', {},
       h('button.ghost', { onclick: () => switchMode('sema', res.sema) }, 'Edit in SEMA mode'),
@@ -125,7 +125,8 @@ function update() {
     $('generated').hidden = true;
     let errRange = null;
     try { parse(text); } catch (e) { errRange = e; }
-    if (text.trim()) pills.append(renderPills(text, errRange));
+    // The builder already shows the tokens; pills only add value when they point at an error.
+    if (text.trim() && errRange) pills.append(renderPills(text, errRange));
     analyzeSema(text);
     return;
   }
@@ -133,7 +134,6 @@ function update() {
   if (!text.trim()) { $('generated').hidden = true; $('results').hidden = true; return; }
   const res = toSema(text, state.mode);
   renderGenerated(res);
-  if (res.sema) pills.append(renderPills(res.sema));
   if (!res.error) analyzeSema(res.sema);
   else $('results').hidden = true;
 }
@@ -163,9 +163,9 @@ function renderExamples() {
   const box = clear($('examples'));
   const pick = (text) => { $('input').value = text; update(); };
   if (state.mode === 'sema') {
-    box.append(h('div.ex-head', {}, 'Valid (spec §9)'));
+    box.append(h('div.ex-head', {}, 'Valid'));
     for (const ex of VALID_EXAMPLES) box.append(h('button.example', { onclick: () => pick(ex.sema) }, h('span.s', {}, ex.sema), h('span.t', {}, ex.en)));
-    box.append(h('div.ex-head', {}, 'Must be rejected (spec §10.4)'));
+    box.append(h('div.ex-head', {}, 'Invalid'));
     for (const ex of INVALID_EXAMPLES) box.append(h('button.example.invalid', { onclick: () => pick(ex.sema) }, h('span.s', {}, ex.sema), h('span.t', {}, ex.why)));
   } else {
     for (const ex of VALID_EXAMPLES) {
@@ -194,7 +194,7 @@ function renderDictionary() {
         input.selectionStart = input.selectionEnd = pos + ins.length;
         update();
       },
-    }, h('span.r', {}, e.root), h('span.m', {}, `${e.concept} · ${e.en.n ?? ''} · ${e.hu.n ?? ''}`)));
+    }, h('span.r', {}, e.root), h('span.m', {}, [e.en.n ?? e.en.v ?? e.concept, e.hu.n ?? e.hu.inf].filter(Boolean).join(' · '))));
   }
 }
 

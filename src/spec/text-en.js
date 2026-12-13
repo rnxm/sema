@@ -4,7 +4,7 @@
 
 export const SPEC_EN = {
   title: 'SEMA v1.6 specification',
-  lead: 'The complete language definition: v1.5 plus every change made since. Tables come straight from the playground\'s data, so they always match what the parser accepts.',
+  lead: 'v1.5 plus all later changes. Tables are generated from the parser\'s data.',
   chapters: [
     {
       id: 'changes', title: 'What changed in v1.6',
@@ -23,8 +23,7 @@ export const SPEC_EN = {
     {
       id: 'intro', title: '1. Overview',
       html: `
-<p>SEMA is a constructed language for logical speaking. Every part snaps together by strict, audible rules, like building blocks.
-It began as a spoken command language for machines and, from v1.6, also covers everyday speech.</p>
+<p>SEMA is a constructed language for logical speaking. It began as a spoken command language for machines; from v1.6 it also covers everyday speech.</p>
 <ul>
   <li>23 lowercase Latin letters, no accents; <i>q</i>, <i>x</i> and <i>y</i> are forbidden.</li>
   <li>Fully phonetic: one letter, one sound. No silent letters, no spelling exceptions.</li>

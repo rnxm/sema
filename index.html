@@ -46,7 +46,7 @@
         <div class="tabs" role="tablist" aria-label="Output views">
           <button role="tab" data-view="translation" aria-selected="true">Translation</button>
           <button role="tab" data-view="ast">AST tree</button>
-          <button role="tab" data-view="json">JSON frame</button>
+          <button role="tab" data-view="json">JSON</button>
         </div>
         <div id="view-translation" class="view"></div>
         <div id="view-ast" class="view" hidden></div>
@@ -65,8 +65,8 @@
         <div id="dictionary"></div>
       </details>
       <details class="card">
-        <summary>Conformance runner</summary>
-        <p class="muted">Spec §10.4: 25 sentences must parse and round-trip, 10 must be rejected.</p>
+        <summary>Self-test</summary>
+        <p class="muted">Parses the 25 reference sentences and checks that the 10 invalid ones are rejected.</p>
         <button id="run-conformance" class="primary">Run self-test</button>
         <div id="conformance"></div>
       </details>
@@ -75,9 +75,7 @@
 
   <section id="spec" class="card spec" aria-labelledby="spec-title"></section>
 
-  <footer class="footer muted">
-    Translations into English and Hungarian are literal glosses: they show what a sentence could mean, not how a native speaker would say it.
-  </footer>
+  <footer class="footer muted">English and Hungarian output is a word-for-word gloss, not natural phrasing.</footer>
 
   <script type="module" src="src/ui/app.js"></script>
 </body>
