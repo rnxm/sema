@@ -131,6 +131,7 @@ button.ghost { background: transparent; color: var(--accent); }
 
 .ast-wrap { overflow: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .ast-controls { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+.ast-controls .png { margin-left: auto; }
 .ast-svg .edges path { fill: none; stroke: var(--edge); stroke-width: 1.5; }
 .ast-svg .node rect { fill: var(--card); stroke: var(--node-line); stroke-width: 1.2; }
 .ast-svg .node text { text-anchor: middle; font-family: var(--mono); }

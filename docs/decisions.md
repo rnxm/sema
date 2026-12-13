@@ -121,3 +121,21 @@ Choices made while building it:
 - `npm run bench` uses js-tiktoken, the first dev dependency. The page and the tests still need no install.
 - Not done yet: an LLM eval (an agent writes wire from the primer, another acts on it) and Claude token counts. Both need
   an Anthropic API key in the environment; `npm run bench` adds Claude counts when `ANTHROPIC_API_KEY` is set.
+
+## SEMA-english and PNG export (v2.1, 2026-12-13)
+
+Dominik asked for SEMA-english: a frequency-shortened form of English with SEMA-wire's structure. The most common words
+become 1 character or 3+ characters (never 2, since 2 letters are flags), and the 10 most common flag combinations become
+the first 10 letters. His example used "a" both for the top flag run and for the top word ("a b" = "tedaka Table"),
+which would make a lone letter's meaning depend on its position. Chosen rule (spec §12), fully positional-free:
+
+- `a`–`j` = the 10 most frequent flag runs in wire messages; `k`–`z` = the 16 wire words most frequent in English (wordfreq).
+  A lone lowercase letter is always a code. Capitalized words stay literals (`Table`).
+- 3-letter codes for the next most frequent words of 5+ letters, but only when the code is one token in o200k and cl100k
+  and not a common English word. Most abbreviations ("rgh", "wrl") are 2 tokens, which would cost more than the word.
+- SEMA-english is a word-for-word expansion to SEMA-wire (`expandEnglish`), so it shares wire's parser and AST.
+- Measured on the 60 benchmark messages: 455 tokens (wire 456, English 499) and 1,662 characters (wire 1,836,
+  English 2,035). It saves characters, not tokens: common words and flags are already single tokens.
+
+AST trees can be downloaded as PNG. The tree is styled by CSS variables, which an SVG drawn into a canvas cannot see,
+so the export copies the live tree's computed styles onto a clone (`astToPng`); the PNG follows the current theme.

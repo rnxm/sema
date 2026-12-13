@@ -1,7 +1,7 @@
 {
   "name": "sema-playground",
-  "version": "2.0.0",
-  "description": "SEMA v2.0: a deterministic constructed language. Spoken form (voice) and a compact written form for AI agents (wire). Playground, parser, agent kit.",
+  "version": "2.1.0",
+  "description": "SEMA v2.1: a deterministic constructed language. Spoken form (voice), compact written form for AI agents (wire), and a frequency-coded shorthand (english). Playground, parser, agent kit.",
   "type": "module",
   "private": true,
   "scripts": {

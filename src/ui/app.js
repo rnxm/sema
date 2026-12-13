@@ -3,6 +3,7 @@
 
 import { parse, toJson, roundTrip, deepEqual, SemaError } from '../core/index.js';
 import { parseWire, serializeWire, toVoice } from '../core/wire.js';
+import { parseEnglish, serializeEnglish } from '../core/english.js';
 import { toAgentFrame } from '../agent/frame.js';
 import { toToolCall } from '../agent/toolcall.js';
 import { WIRE_WORDS } from '../data/wire.js';
@@ -15,7 +16,7 @@ import { VALID_EXAMPLES, INVALID_EXAMPLES } from '../data/examples.js';
 import { LEXICON } from '../data/lexicon.js';
 import { runConformance } from '../conformance.js';
 import { renderPills, stressGuide } from './pills.js';
-import { renderAstSvg } from './astTree.js';
+import { renderAstSvg, astToPng } from './astTree.js';
 import { h, clear } from './dom.js';
 import { speakButton } from './speakButton.js';
 import { mountSoundButton } from './speech.js';
@@ -24,13 +25,21 @@ import { mountSpec } from './spec.js';
 import { mountBuilder, render as renderBuilder } from './builder.js';
 
 const $ = (id) => document.getElementById(id);
-const state = { mode: 'sema', view: 'translation', treeLang: 'en', text: { sema: '', en: '', hu: '', wire: '' } };
+const state = { mode: 'sema', view: 'translation', treeLang: 'en', text: { sema: '', en: '', hu: '', wire: '', english: '' } };
 
 const MODE_INFO = {
   sema: { label: 'SEMA text', placeholder: 'deva start tedaka makin .', prose: false },
   en: { label: 'English text', placeholder: 'Start the machine and send a report to Anna.', prose: true },
   hu: { label: 'Magyar szöveg', placeholder: 'Indítsd el a gépet és küldj egy jelentést Annának!', prose: true },
   wire: { label: 'SEMA-wire (for agents)', placeholder: 'de start machine', prose: false },
+  english: { label: 'SEMA-english (coded wire)', placeholder: 'a start machine', prose: false },
+};
+
+/** Parser and serializer of each SEMA surface form. */
+const FORMS = {
+  sema: { parse, write: (ast) => voiceOf(ast) },
+  wire: { parse: parseWire, write: serializeWire },
+  english: { parse: parseEnglish, write: serializeEnglish },
 };
 
 /** Voice text for an AST, or null when it uses wire-only words. */
@@ -73,16 +82,32 @@ function renderAst(ast) {
   const langBtn = (lang, label) => h(`button.${state.treeLang === lang ? 'primary' : 'ghost'}`, {
     onclick: () => { state.treeLang = lang; renderAst(ast); },
   }, label);
+  const svg = renderAstSvg(ast, state.treeLang);
+  const wrap = h('div.ast-wrap', {}, svg);
+  const save = async (btn) => {
+    btn.disabled = true;
+    try {
+      const blob = await astToPng(svg, getComputedStyle(wrap).backgroundColor);
+      const url = URL.createObjectURL(blob);
+      const a = h('a', { href: url, download: 'sema-tree.png' });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (e) { console.error(e); } finally { btn.disabled = false; }
+  };
   view.append(
-    h('div.ast-controls', {}, h('span.muted', {}, 'Glosses:'), langBtn('en', 'English'), langBtn('hu', 'Magyar')),
-    h('div.ast-wrap', {}, renderAstSvg(ast, state.treeLang)),
+    h('div.ast-controls', {}, h('span.muted', {}, 'Glosses:'), langBtn('en', 'English'), langBtn('hu', 'Magyar'),
+      h('button.ghost.png', { onclick: (ev) => save(ev.currentTarget), title: 'Download the tree as PNG (current theme)' }, 'PNG')),
+    wrap,
   );
 }
 
 function renderJson(ast) {
   const view = clear($('view-json'));
-  const rt = state.mode === 'wire'
-    ? (() => { const text = serializeWire(ast); try { return { ok: deepEqual(parseWire(text), ast), text }; } catch { return { ok: false, text }; } })()
+  const form = FORMS[state.mode];
+  const rt = state.mode === 'wire' || state.mode === 'english'
+    ? (() => { const text = form.write(ast); try { return { ok: deepEqual(form.parse(text), ast), text }; } catch { return { ok: false, text }; } })()
     : roundTrip(ast);
   view.append(
     h('p', {}, h(`span.badge.${rt.ok ? 'ok' : 'fail'}`, {}, rt.ok ? 'Round-trip OK' : 'Round-trip mismatch'),
@@ -102,6 +127,7 @@ function renderWire(ast) {
     h('div.wire-row', {}, h('code.wire-text', {}, text), note ? h('span.badge.tok', {}, note) : null));
   view.append(...[
     row('SEMA-wire', wire, `≈ ${estimateTokens(wire)} tokens`),
+    (() => { try { const en = serializeEnglish(ast); return row('SEMA-english', en, `${en.length} characters`); } catch { return null; } })(),
     row('SEMA-voice', voice ?? 'No voice form: uses words outside the SEMA lexicon.', voice ? `≈ ${estimateTokens(voice)} tokens` : null),
     h('div.lang', {}, h('h3', {}, 'Agent frame'), h('pre.json', {}, JSON.stringify(frame, null, 2))),
     call ? h('div.lang', {}, h('h3', {}, 'Tool call'), h('pre.json', {}, JSON.stringify(call, null, 2))) : null,
@@ -113,10 +139,10 @@ function analyzeSema(semaText, form = 'voice') {
   const results = $('results');
   if (!semaText.trim()) { results.hidden = true; showError(null); return null; }
   try {
-    const ast = form === 'wire' ? parseWire(semaText) : parse(semaText);
+    const ast = form === 'voice' ? parse(semaText) : FORMS[form].parse(semaText);
     showError(null);
     results.hidden = false;
-    renderTranslation(ast, form === 'wire' ? voiceOf(ast) : semaText);
+    renderTranslation(ast, form === 'voice' ? semaText : voiceOf(ast));
     renderAst(ast);
     renderJson(ast);
     renderWire(ast);
@@ -154,9 +180,9 @@ function update() {
   saveHash();
   const pills = clear($('pills'));
   queueMicrotask(renderBuilder);
-  if (state.mode === 'wire') {
+  if (state.mode === 'wire' || state.mode === 'english') {
     $('generated').hidden = true;
-    analyzeSema(text, 'wire');
+    analyzeSema(text, state.mode);
     return;
   }
   if (state.mode === 'sema') {
@@ -178,11 +204,11 @@ function update() {
 
 // ── mode / view switching ────────────────────────────────────────────────────
 function switchMode(mode, text) {
-  // Voice <-> wire: carry the sentence over when it parses.
-  if (text === undefined && state.mode !== mode) {
+  // Between SEMA forms (voice, wire, english): carry the sentence over when it parses.
+  if (text === undefined && state.mode !== mode && FORMS[state.mode] && FORMS[mode]) {
     try {
-      if (state.mode === 'sema' && mode === 'wire') text = serializeWire(parse(state.text.sema));
-      if (state.mode === 'wire' && mode === 'sema') text = toVoice(state.text.wire);
+      const converted = FORMS[mode].write(FORMS[state.mode].parse(state.text[state.mode]));
+      if (converted) text = converted;
     } catch { /* keep the target's own text */ }
   }
   state.mode = mode;
@@ -207,8 +233,11 @@ function switchView(view) {
 function renderExamples() {
   const box = clear($('examples'));
   const pick = (text) => { $('input').value = text; update(); };
-  if (state.mode === 'wire') {
-    for (const ex of CORPUS) box.append(h('button.example', { onclick: () => pick(ex.wire) }, h('span.s', {}, ex.wire), h('span.t', {}, ex.en)));
+  if (state.mode === 'wire' || state.mode === 'english') {
+    for (const ex of CORPUS) {
+      const text = state.mode === 'wire' ? ex.wire : serializeEnglish(parseWire(ex.wire));
+      box.append(h('button.example', { onclick: () => pick(text) }, h('span.s', {}, text), h('span.t', {}, ex.en)));
+    }
     return;
   }
   if (state.mode === 'sema') {
@@ -283,7 +312,7 @@ mountSoundButton($('sound-slot'));
 mountBuilder($('builder'), {
   getText: () => {
     if (state.mode === 'sema') return $('input').value;
-    if (state.mode === 'wire') { try { return toVoice($('input').value); } catch { return state.text.sema; } }
+    if (state.mode === 'wire' || state.mode === 'english') { try { return voiceOf(FORMS[state.mode].parse($('input').value)) ?? state.text.sema; } catch { return state.text.sema; } }
     return state.generated ?? state.text.sema;
   },
   setText: (t) => {

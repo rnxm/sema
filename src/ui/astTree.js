@@ -102,3 +102,39 @@ export function renderAstSvg(ast, lang = 'en') {
   walk(root);
   return svg;
 }
+
+// ── PNG export ──────────────────────────────────────────────────────────────
+// The tree is styled by CSS variables (light/dark theme). An SVG drawn into a canvas does not see the page's
+// CSS, so the computed styles of the live tree are copied onto a clone first: the PNG matches the current theme.
+const STYLE_PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'font-family', 'font-size', 'font-weight', 'text-anchor'];
+
+/** @param {SVGSVGElement} svg rendered and attached tree @param {string} background CSS colour @returns {Promise<Blob>} */
+export function astToPng(svg, background, scale = 2) {
+  const clone = svg.cloneNode(true);
+  const src = svg.querySelectorAll('*');
+  const dst = clone.querySelectorAll('*');
+  src.forEach((el, k) => {
+    const cs = getComputedStyle(el);
+    for (const p of STYLE_PROPS) dst[k].setAttribute(p, cs.getPropertyValue(p));
+  });
+  const w = Number(svg.getAttribute('width'));
+  const h = Number(svg.getAttribute('height'));
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.insertBefore(s('rect', { x: 0, y: 0, width: w, height: h, fill: background }), clone.firstChild);
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' }));
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG export failed'))), 'image/png');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('PNG export failed')); };
+    img.src = url;
+  });
+}

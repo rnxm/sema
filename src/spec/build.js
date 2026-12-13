@@ -10,11 +10,12 @@ import { DIGIT_ROOTS, DECIMAL_ROOT, MINUS_ROOT } from '../data/digits.js';
 import { WIRE_WORDS } from '../data/wire.js';
 import { parseWire } from '../core/wire.js';
 import { toAgentFrame } from '../agent/frame.js';
+import { FLAG_CODES, WORD_CODES } from '../data/english.js';
 import { VALID_EXAMPLES, INVALID_EXAMPLES } from '../data/examples.js';
 import { parse, toJson } from '../core/index.js';
 
 export const SPEC = { en: SPEC_EN, hu: SPEC_HU };
-export const SPEC_VERSION = '2.0';
+export const SPEC_VERSION = '2.1';
 
 const L = {
   en: {
@@ -112,6 +113,10 @@ const PLACEHOLDERS = {
   deictics: (lang) => table([L[lang].root, L[lang].cls, L[lang].meaning],
     LEXICON.filter((e) => e.deictic).map((e) => [code(e.root), code(e.cls), esc(L[lang].deictic[e.root])])),
   lexicon: lexiconTables,
+  englishFlags: (lang) => table([lang === 'hu' ? 'Kód' : 'Code', lang === 'hu' ? 'Jelzők' : 'Flags'],
+    Object.entries(FLAG_CODES).map(([c, run]) => [`<code class="wire">${esc(c)}</code>`, `<code class="wire">${esc(run)}</code>`])),
+  englishWords: (lang) => table([lang === 'hu' ? 'Kód' : 'Code', L[lang].wire],
+    Object.entries(WORD_CODES).map(([c, w]) => [`<code>${esc(c)}</code>`, `<code class="wire">${esc(w)}</code>`])),
   valid: (lang) => table([L[lang].sema, lang === 'hu' ? L.hu.hu : L.en.en],
     VALID_EXAMPLES.map((x) => [code(x.sema), esc(lang === 'hu' ? x.hu : x.en)])),
   invalid: (lang) => table([L[lang].sema, L[lang].why], INVALID_EXAMPLES.map((x) => [code(x.sema), esc(lang === 'hu' ? INVALID_WHY_HU[x.sema] ?? x.why : x.why)])),

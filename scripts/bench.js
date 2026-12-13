@@ -11,6 +11,7 @@
 import { CORPUS } from '../bench/corpus.js';
 import { parseWire, toVoice, WIRE_FUNCTION_WORDS } from '../src/core/wire.js';
 import { toAgentFrame } from '../src/agent/frame.js';
+import { toEnglish } from '../src/core/english.js';
 import { WIRE_WORDS } from '../src/data/wire.js';
 
 const args = new Set(process.argv.slice(2));
@@ -58,6 +59,7 @@ const forms = {
   English: (c) => c.en,
   'JSON (hand-written)': (c) => c.json,
   'SEMA-wire': (c) => c.wire,
+  'SEMA-english': (c) => toEnglish(c.wire),
   'SEMA-voice': (c) => { try { return toVoice(c.wire); } catch { return null; } },
   'Agent frame JSON': (c) => JSON.stringify(toAgentFrame(parseWire(c.wire))),
 };

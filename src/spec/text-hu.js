@@ -2,12 +2,14 @@
 // a src/ui/spec.js tölti ki az adatokból. Minden " ."-ra végződő <code> elemezhető (tests/spec.test.js).
 
 export const SPEC_HU = {
-  title: 'SEMA v2.0 specifikáció',
+  title: 'SEMA v2.1 specifikáció',
   lead: 'A v1.5 és az azóta elfogadott változások. A táblázatok az elemző adataiból készülnek.',
   chapters: [
     {
-      id: 'changes', title: 'Mi változott a v2.0-ban',
+      id: 'changes', title: 'Mi változott a v2.1-ben és a v2.0-ban',
       html: `
+<p><b>v2.1:</b> új írott forma, a SEMA-english, a SEMA-wire gyakorisági kódokkal rövidített változata (12. fejezet). Karaktert spórol, tokent nem.</p>
+<h4>v2.0</h4>
 <p>A v2.0-tól a SEMA MI-ügynökök közötti üzenetnyelvként is használható: olyan determinisztikus, mint a JSON, és kevesebb tokenbe kerül, mint az angol.</p>
 <ul>
   <li><b>Két felszíni forma, egy nyelvtan.</b> A SEMA-voice a v1.6 beszélt formája. A SEMA-wire tömör írott forma ügynököknek. Mindkettő ugyanarra a szintaxisfára elemződik, és átalakíthatók egymásba (11. fejezet).</li>
@@ -342,6 +344,36 @@ Hivatkozas      ::= "#" (betű | számjegy | "_" | "." | "-")+</pre>
 <p>Minden wire szó és funkciószó a kezdő szóközzel együtt egyetlen token az o200k és cl100k tokenizálóban (<code class="wire">npm run bench -- --check</code>). A Claude-tokenizáló API-kulccsal mérhető.</p>
 <h4>11.6 Wire szavak</h4>
 {{wireWords}}`,
+    },
+    {
+      id: 'english', title: '12. SEMA-english: gyakorisági kódokkal rövidített wire',
+      html: `
+<p>A SEMA-english olyan SEMA-wire, amelyben a leggyakoribb elemeket rövid kódok helyettesítik, mint egy gyorsírásban. Ugyanarra a szintaxisfára elemződik. A dekódolás szóról szóra visszabontja SEMA-wire-ra, ezért determinisztikus marad.</p>
+<table><thead><tr><th>Wire</th><th>SEMA-english</th></tr></thead><tbody>
+<tr><td><code class="wire">ru de delete nu file</code></td><td><code>i delete h file</code></td></tr>
+<tr><td><code class="wire">hi da power gt 90 ze de stop to task</code></td><td><code>hi d power gt 90 ze a stop to task</code></td></tr>
+<tr><td><code class="wire">de wait ce su me va be la busy</code></td><td><code>a wait ce j n e m g busy</code></td></tr>
+</tbody></table>
+<h4>12.1 Szabályok</h4>
+<ul>
+  <li><b>Egy magányos kisbetű mindig kód.</b> Az <code>a</code>–<code>j</code> a SEMA-wire üzenetek 10 leggyakoribb jelzősorát jelöli; a <code>k</code>–<code>z</code> azt a 16 SEMA-wire szót, amely az angolban a leggyakoribb. A jelzőkódok és a szókódok sosem osztoznak betűn, így egy kód jelentése nem függ a helyétől.</li>
+  <li><b>Nincs kétbetűs kód.</b> A két betű jelző. A ritkább szavak saját betűikből képzett hárombetűs kódot kapnak (<code>rit</code> = right), vagy megtartják a wire alakjukat.</li>
+  <li>A jelzőkód egy teljes jelzősort helyettesít: <code>i</code> = <code class="wire">ru de</code>. A kód nélküli jelzősor wire jelzőkkel íródik.</li>
+  <li>Minden más úgy íródik, mint a SEMA-wire-ban: a többi jelző és szó, számok, hivatkozások, idézett szöveg, JSON. A nagybetűs szavak literálok, így a <code>Table</code> a „Table” név, nem kód.</li>
+  <li>Kóddal azonos alakú szónak nincs SEMA-english alakja; írd SEMA-wire-ban, vagy idézőjelben literálként.</li>
+</ul>
+<h4>12.2 A kódok kiválasztása</h4>
+<ul>
+  <li>A jelzősorok sorrendje a benchmark-korpuszban és a mintamondatokban (wire formában) mért gyakoriságuk.</li>
+  <li>A szavak sorrendje az angol szógyakoriság (wordfreq, Zipf-skála). Hárombetűs kód csak akkor kerül be, ha a kezdő szóközzel együtt egy token az o200k és cl100k tokenizálóban, és nem gyakori angol szó, így egy kód sosem kerül több tokenbe, mint a szava.</li>
+  <li>A táblázatokat a <code>scripts/english-codes.py</code> készíti.</li>
+</ul>
+<h4>12.3 Költség</h4>
+<p>A 60 benchmark-üzeneten a SEMA-english 455 tokent használ (wire: 456, angol: 499) és 1662 karaktert (wire: 1836, angol: 2035). A gyakori szavak és jelzők már eleve egy tokenek, ezért a kódok karaktert spórolnak (a wire-hoz képest 9%-ot, az angolhoz képest 18%-ot), tokent nem.</p>
+<h4>12.4 Jelzőkódok</h4>
+{{englishFlags}}
+<h4>12.5 Szókódok</h4>
+{{englishWords}}`,
     },
   ],
 };

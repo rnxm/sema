@@ -1,11 +1,13 @@
 # SEMA Playground
 
-A browser playground for **SEMA v2.0**, a deterministic language with two forms: **SEMA-voice**, which people speak,
-and **SEMA-wire**, a compact written form for AI agents that costs fewer tokens than English and keeps JSON's single parse.
+A browser playground for **SEMA v2.1**, a deterministic language with three forms: **SEMA-voice**, which people speak;
+**SEMA-wire**, a compact written form for AI agents that costs fewer tokens than English and keeps JSON's single parse;
+and **SEMA-english**, wire with frequency codes (shortest in characters).
 
 - **SEMA → English / Magyar**: literal translation, word-by-word gloss, stress guide, AST tree, JSON execution frame, round-trip check.
 - **English → SEMA** and **Magyar → SEMA**: best-effort rule-based translation, with unknown words reported.
-- **Wire**: type SEMA-wire and see the voice form, the agent frame (sparse JSON) and the matching tool call.
+- **Wire** and **SEMA-en**: type SEMA-wire or SEMA-english and see the other forms, the agent frame (sparse JSON) and the matching tool call.
+- AST trees download as PNG in the current light or dark theme.
 - Example gallery (spec §9 and §10.4), searchable root dictionary, and the spec's conformance self-test.
 
 ## For agents
