@@ -89,3 +89,18 @@ test('bare-root errors carry a suggested fix', () => {
   assert.match(hintOf('min va zen .'), /supe min/);
   assert.match(hintOf('supe min va zen'), /" \."/);
 });
+
+test('modifiers may be written apart (v1.6, 2026-12-13)', () => {
+  const same = (a, b) => assert.deepEqual(parse(a), parse(b));
+  same('te da sa konekt de va test .', 'tedasa konekt deva test .');
+  same('te sa da konekt de va test .', 'tedasa konekt deva test .');
+  same('teda sa konekt ru de va test .', 'tedasa konekt rudeva test .');
+  same('va sav ke su pe tun pa ja va test te da ka kodik ze .', 'va sav ke supe tun pajava test tedaka kodik ze .');
+  // A lone ku at sentence start is the question word; elsewhere it is the wh-determiner.
+  same('ku su da sa konekt go va funk la bon .', 'ku sudasa konekt gova funk la bon .');
+  same('su ku pe zen pa va skrib te da ka kodik .', 'sukupe zen pava skrib tedaka kodik .');
+  assert.equal(serialize(parse('te da ka makin de va start .')), 'tedaka makin deva start .');
+  const err = (s) => { try { parse(s); } catch (e) { return e; } return null; };
+  assert.match(err('de va stop te da ka ka makin .').hint, /"te da ka ka" = "tedakaka"/);
+  assert.match(err('ku pe zen pava skrib .').hint, /sukupe/);
+});
