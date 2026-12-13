@@ -87,7 +87,7 @@ add a mode button in `index.html`/`app.js`, and add tests.
 - **SEMA sounds wrong**: tune the tables in `src/voice/phonemes.js` (formants, durations, pitch); `tests/speech.test.js` guards them.
 - **Change the spec text**: edit both `src/spec/text-en.js` and `text-hu.js` (same chapter ids; `tests/spec.test.js` checks
   that every quoted sentence parses).
-- **UI**: `src/ui/*`, `index.html`, `styles.css`. Pill colors are fixed by spec §10.3 (CSS variables).
+- **UI**: `src/ui/*`, `index.html`, `styles.css`. Pill colors are fixed by spec §10.3 (CSS variables). Look: pure white/black base, faint glow borders, radii <= 4px; every colored token must keep >= 4.5:1 contrast (WCAG AA) against its text and the base.
 
 ## Rules
 
