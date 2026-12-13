@@ -4,14 +4,15 @@ This repo is built and extended mostly by AI coding agents. Read this first; it 
 
 ## What this is
 
-A zero-dependency, zero-build web playground for **SEMA v1.5**, a constructed command language.
+A zero-dependency, zero-build web playground for **SEMA v1.6**, a constructed command language.
 Users can:
 
 1. type SEMA and see a literal English and Hungarian translation, a word-by-word gloss, the AST tree and the JSON execution frame;
 2. type English or Hungarian and get a best-effort SEMA translation (then all of the above for it).
 
 Translations into English/Hungarian are **literal glosses**: they show what a sentence could mean, not idiomatic output.
-The source of truth for the language is the spec (`SEMA – Complete Specification … (v1.5)`), summarised where needed in `docs/`.
+The language is defined by the v1.6 spec in `src/spec/` (shown at the bottom of the page): the original v1.5 spec
+(`SEMA – Complete Specification … (v1.5)`) plus the changes in `docs/decisions.md`. Change the language → update both.
 
 ## Commands
 
@@ -48,14 +49,17 @@ src/translate/                 TRANSLATION. Depends on core + data. No DOM.
   toSema.js                      text → { sema, unknown, notes, error }
 src/voice/                     SEMA'S OWN VOICE. phonemes.js: text → timed segments (letters, stress, pitch);
                                  synth.js: segments → samples (formant synthesizer). Pure, no DOM; ui/speech.js plays it.
+src/spec/                      THE v1.6 SPEC. text-en.js / text-hu.js hold the prose ({{placeholders}}); alphabet.js letters and
+                                 modifier meanings; build.js fills tables from src/data and frames from core. No DOM.
 src/conformance.js             spec §10.4 self-test (used by UI button and tests)
 src/ui/                        DOM ONLY. app.js wires everything; astTree.js draws the SVG tree; pills.js token pills;
-                                 builder.js drag-and-drop sentence builder; speech.js text-to-speech
+                                 builder.js drag-and-drop sentence builder; speech.js text-to-speech;
+                                 theme.js light/dark; spec.js renders src/spec
 tests/                         node:test suites
 docs/decisions.md              how we resolved gaps/contradictions in the spec
 ```
 
-Dependency direction is strictly `data ← core ← translate ← ui` (and `core ← voice ← ui`). Never import `ui` from `core`/`translate`,
+Dependency direction is strictly `data ← core ← translate ← ui` (and `core ← voice ← ui`, `core ← spec ← ui`). Never import `ui` from `core`/`translate`,
 and never touch the DOM outside `src/ui/`.
 
 ## The meaning tree is the hub
@@ -81,6 +85,8 @@ add a mode button in `index.html`/`app.js`, and add tests.
 - **Change grammar**: `src/core/parser.js` (+ `serialize.js` and `frame.js` if the AST shape changes). The
   §10.4 conformance test must keep passing, and `parse(serialize(ast))` must deep-equal `ast`.
 - **SEMA sounds wrong**: tune the tables in `src/voice/phonemes.js` (formants, durations, pitch); `tests/speech.test.js` guards them.
+- **Change the spec text**: edit both `src/spec/text-en.js` and `text-hu.js` (same chapter ids; `tests/spec.test.js` checks
+  that every quoted sentence parses).
 - **UI**: `src/ui/*`, `index.html`, `styles.css`. Pill colors are fixed by spec §10.3 (CSS variables).
 
 ## Rules

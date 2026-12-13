@@ -69,3 +69,14 @@ kinds (`suva` is an error). Output (serialize, translation, the builder) always 
 so typed blocks come back normalized. Trade-off: in fixed order the block's last syllable (`va`, `la` or
 the classifier) marks where a block ends when spoken. With free order a listener relies on the pause
 between words, which the spec already requires (§ orthography: one space between tokens).
+
+## SEMA v1.6 (2026-12-12)
+
+Dominik declared the current language v1.6. The full v1.6 specification, in English and Hungarian, is
+`src/spec/` and is shown at the bottom of the playground. It is the v1.5 source spec (both the English .txt and the
+Hungarian PDF) plus every decision in this file. Where the two v1.5 texts disagreed, v1.6 follows the English text and
+the engine: JSON `aspect`/`mood` are `null | progressive | perfect` and `null | can | must` (the Hungarian text said
+`simple`/`declarative`), noise tiers are quiet/65 dB/85 dB. `a` is always /a/. Business claims and benchmark figures measured
+outside the spec (token counts, latency, the 418/410,078/91.3%/62.5% confusion figures, which assumed fixed modifier order)
+are not part of v1.6; the confusion figures must be measured again. Tables in the spec are generated from `src/data`,
+so they never disagree with the parser.
