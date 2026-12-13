@@ -1,6 +1,6 @@
 # SEMA Playground
 
-A browser playground for **SEMA v1.5**, a deterministic, speakable command language.
+A browser playground for **SEMA v1.6**, a deterministic, speakable command language.
 
 - **SEMA → English / Magyar**: literal translation, word-by-word gloss, stress guide, AST tree, JSON execution frame, round-trip check.
 - **English → SEMA** and **Magyar → SEMA**: best-effort rule-based translation, with unknown words reported.

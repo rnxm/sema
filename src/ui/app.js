@@ -14,6 +14,7 @@ import { h, clear } from './dom.js';
 import { speakButton } from './speakButton.js';
 import { mountSoundButton } from './speech.js';
 import { mountThemeToggle } from './theme.js';
+import { mountSpec } from './spec.js';
 import { mountBuilder, render as renderBuilder } from './builder.js';
 
 const $ = (id) => document.getElementById(id);
@@ -227,6 +228,7 @@ $('dict-search').addEventListener('input', renderDictionary);
 $('run-conformance').addEventListener('click', renderConformance);
 loadHash();
 mountThemeToggle($('theme-toggle'));
+mountSpec($('spec'));
 mountSoundButton($('sound-slot'));
 mountBuilder($('builder'), {
   getText: () => (state.mode === 'sema' ? $('input').value : state.generated ?? state.text.sema),
