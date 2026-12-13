@@ -3,7 +3,7 @@
 
 export const SPEC_HU = {
   title: 'SEMA v1.6 specifikáció',
-  lead: 'A teljes nyelvleírás: a v1.5 és az azóta elfogadott összes változás. A táblázatok közvetlenül a játszótér adataiból készülnek, így mindig azt mutatják, amit az elemző elfogad.',
+  lead: 'A v1.5 és az azóta elfogadott változások. A táblázatok az elemző adataiból készülnek.',
   chapters: [
     {
       id: 'changes', title: 'Mi változott a v1.6-ban',
@@ -22,8 +22,7 @@ export const SPEC_HU = {
     {
       id: 'intro', title: '1. Áttekintés',
       html: `
-<p>A SEMA logikus beszédre tervezett mesterséges nyelv. Minden eleme szigorú, jól hallható szabályok szerint illeszkedik, mint az építőkockák.
-Gépeknek szóló beszélt parancsnyelvként indult, és a v1.6-tól a hétköznapi beszédet is lefedi.</p>
+<p>A SEMA logikus beszédre tervezett mesterséges nyelv. Gépeknek szóló beszélt parancsnyelvként indult; a v1.6-tól a hétköznapi beszédet is lefedi.</p>
 <ul>
   <li>23 ékezet nélküli latin kisbetű; a <i>q</i>, <i>x</i> és <i>y</i> tilos.</li>
   <li>Teljesen fonetikus: egy betű, egy hang. Nincs néma betű, nincs helyesírási kivétel.</li>
